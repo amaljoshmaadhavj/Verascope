@@ -1,0 +1,14 @@
+.claude/
+copilot-instructions.md
+tasks/
+node_modules/
+venv/
+.venv/
+dist/
+build/
+__pycache__/
+.env
+.expo/
+.next/
+.DS_Store
+/hackathon/

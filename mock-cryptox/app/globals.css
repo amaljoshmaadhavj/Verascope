@@ -1,0 +1,132 @@
+@import "tailwindcss";
+
+:root {
+  --background: #ffffff;
+  --foreground: #4965D2;
+  --primary: #F75757;
+  --secondary: #FCE8E8;
+  --accent: #4965D2;
+  --accent-hover: #3b52a8;
+  --secondary-button: #F0F2FB;
+  --text-primary: #4965D2;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-secondary: var(--secondary);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-secondary-button: var(--secondary-button);
+
+  --animate-ticker: ticker 30s linear infinite;
+  --animate-fade-in: fade-in 0.6s ease-out forwards;
+}
+
+@keyframes ticker {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+@keyframes fade-in {
+  0% { opacity: 0; transform: translateY(10px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+html {
+  overflow-x: clip;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: "Inter", sans-serif;
+  max-width: 100%;
+}
+
+/* BankX Theme Variables (Binance inspired with Depth) */
+:root {
+  /* HSL for Binance Shark Gray (#1E2329) -> Hue ~213, Sat 15%, Lightness 14% */
+  --bankx-hue: 213;
+  --bankx-sat: 15%;
+  
+  --bankx-primary: #FCD535; /* Binance Yellow Active */
+  --bankx-secondary: #F0B90A; /* Binance Yellow Brand */
+  --bankx-tertiary: #1E2329; /* Binance Shark Gray */
+  
+  /* Background layers based on depth.md and colors.md logic */
+  --bankx-bg-page: #FFFFFF;
+  --bankx-bg-card: #FAFAFA;
+  --bankx-bg-elevated: #FFFFFF;
+  --bankx-bg-inverse: #1E2329;
+  
+  --bankx-text-primary: #1E2329;
+  --bankx-text-muted: #707A8A;
+  --bankx-text-inverse: #FFFFFF;
+  
+  --bankx-success: #0ECB81; /* Binance Green */
+  --bankx-success-bg: #E6F9F0;
+}
+
+.bankx-card {
+  background-color: var(--bankx-bg-card);
+  border-radius: 16px;
+  padding: 32px;
+  transition: all 0.3s ease;
+  /* Shadow 1: light top highlight, Shadow 2: soft bottom shadow */
+  box-shadow: 
+    inset 0 1px 1px rgba(255, 255, 255, 1),
+    0 8px 24px -4px rgba(30, 35, 41, 0.06);
+  border: 1px solid rgba(30, 35, 41, 0.04);
+}
+
+.bankx-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 
+    inset 0 1px 1px rgba(255, 255, 255, 1),
+    0 12px 32px -4px rgba(30, 35, 41, 0.1);
+}
+
+.bankx-btn-primary {
+  background-color: var(--bankx-primary);
+  color: var(--bankx-text-primary);
+  border-radius: 8px; /* CryptoX / Binance standard radius */
+  padding: 14px 28px;
+  font-weight: 600;
+  transition: all 0.2s ease;
+  box-shadow: 
+    inset 0 1px 1px rgba(255, 255, 255, 0.4),
+    0 4px 12px rgba(240, 185, 10, 0.15);
+}
+
+.bankx-btn-primary:hover:not(:disabled) {
+  background-color: var(--bankx-secondary);
+  transform: translateY(-1px);
+  box-shadow: 
+    inset 0 1px 1px rgba(255, 255, 255, 0.5),
+    0 6px 16px rgba(240, 185, 10, 0.25);
+}
+
+.bankx-btn-primary:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.bankx-info-box {
+  background-color: rgba(30, 35, 41, 0.03);
+  border: 1px solid rgba(30, 35, 41, 0.06);
+  border-radius: 8px;
+  padding: 12px;
+  /* Inset shadow for indented look */
+  box-shadow: 
+    inset 0 2px 4px rgba(30, 35, 41, 0.02),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.5);
+}
+
+.shadow-inner-glow {
+  box-shadow: 
+    inset 0 1px 2px rgba(255, 255, 255, 0.8),
+    0 4px 8px rgba(0, 0, 0, 0.04);
+}

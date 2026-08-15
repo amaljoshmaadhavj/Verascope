@@ -1,0 +1,49 @@
+{
+  "name": "verifyx-mobile",
+  "version": "1.0.0",
+  "main": "expo-router/entry",
+  "private": true,
+  "scripts": {
+    "start": "expo start",
+    "android": "expo run:android",
+    "ios": "expo run:ios",
+    "web": "expo start --web"
+  },
+  "dependencies": {
+    "@expo/metro-runtime": "~6.1.2",
+    "@expo/ngrok": "^4.1.3",
+    "buffer": "^6.0.3",
+    "expo": "~54.0.0",
+    "expo-application": "~7.0.8",
+    "expo-asset": "^55.0.16",
+    "expo-camera": "~17.0.10",
+    "expo-constants": "~18.0.13",
+    "expo-image-picker": "^55.0.19",
+    "expo-linking": "~8.0.12",
+    "expo-network": "~8.0.8",
+    "expo-router": "~6.0.23",
+    "expo-secure-store": "~15.0.8",
+    "expo-status-bar": "~3.0.9",
+    "expo-web-browser": "~15.0.11",
+    "react": "19.1.0",
+    "react-dom": "19.1.0",
+    "react-native": "0.81.5",
+    "react-native-fs": "^2.20.0",
+    "react-native-get-random-values": "^2.0.0",
+    "react-native-qrcode-svg": "^6.3.0",
+    "react-native-reanimated": "~4.1.1",
+    "react-native-safe-area-context": "~5.6.0",
+    "react-native-screens": "~4.16.0",
+    "react-native-svg": "15.12.1",
+    "react-native-web": "^0.21.0",
+    "react-native-webview": "^13.16.1",
+    "react-native-worklets": "^0.5.2",
+    "snarkjs": "^0.7.3"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.20.0",
+    "@types/react": "~19.1.10",
+    "typescript": "^5.8.0"
+  },
+  "packageManager": "yarn@1.22.22+sha512.a6b2f7906b721bba3d67d4aff083df04dad64c399707841b7acf00f6b133b7ac24255f2652fa22ae3534329dc6180534e98d17432037ff6fd140556e2bb3137e"
+}

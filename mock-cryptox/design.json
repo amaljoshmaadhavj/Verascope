@@ -1,0 +1,153 @@
+{
+    "colorScheme": "light",
+    "fonts": [
+        {
+            "family": "Inter",
+            "role": "body"
+        },
+        {
+            "family": "Roboto",
+            "role": "unknown"
+        },
+        {
+            "family": "Helvetica Neue",
+            "role": "unknown"
+        },
+        {
+            "family": "Arial",
+            "role": "unknown"
+        },
+        {
+            "family": "Noto Sans",
+            "role": "unknown"
+        }
+    ],
+    "colors": {
+        "primary": "#F75757",
+        "secondary": "#FCE8E8",
+        "accent": "#4965D2",
+        "background": "#FFFFFF",
+        "textPrimary": "#4965D2",
+        "link": "#4965D2"
+    },
+    "typography": {
+        "fontFamilies": {
+            "primary": "Inter",
+            "heading": "Inter"
+        },
+        "fontStacks": {
+            "heading": [
+                "Inter",
+                "sans-serif"
+            ],
+            "body": [
+                "-apple-system",
+                "BlinkMacSystemFont",
+                "Segoe UI",
+                "Roboto",
+                "Helvetica Neue",
+                "Arial",
+                "Noto Sans",
+                "sans-serif",
+                "Apple Color Emoji",
+                "Segoe UI Emoji",
+                "Segoe UI Symbol",
+                "Noto Color Emoji"
+            ],
+            "paragraph": [
+                "Inter",
+                "sans-serif"
+            ]
+        },
+        "fontSizes": {
+            "h1": "72px",
+            "h2": "36px",
+            "body": "14px"
+        }
+    },
+    "spacing": {
+        "baseUnit": 4,
+        "borderRadius": "3px"
+    },
+    "components": {
+        "buttonPrimary": {
+            "background": "#4965D2",
+            "textColor": "#FFFFFF",
+            "borderRadius": "8px",
+            "borderRadiusCorners": {
+                "topLeft": "8px",
+                "topRight": "8px",
+                "bottomRight": "8px",
+                "bottomLeft": "8px"
+            },
+            "shadow": "none"
+        },
+        "buttonSecondary": {
+            "background": "#F0F2FB",
+            "textColor": "#4965D2",
+            "borderRadius": "8px",
+            "borderRadiusCorners": {
+                "topLeft": "8px",
+                "topRight": "8px",
+                "bottomRight": "8px",
+                "bottomLeft": "8px"
+            },
+            "shadow": "none"
+        }
+    },
+    "images": {
+        "logo": "https://coindcx.com/wp-content/uploads/2024/02/coindcx-logo.svg",
+        "favicon": "https://coindcx.com/wp-content/uploads/2024/03/favicon-150x150.png",
+        "ogImage": "https://coindcx.com/wp-content/uploads/2024/04/Common-Banner.webp"
+    },
+    "__llm_logo_reasoning": {
+        "selectedIndex": 0,
+        "reasoning": "Logo rejected: Red flags detected (external link). Selected #0 because it is visible, located in the header, links to the homepage, and matches the brand name 'CoinDCX'.",
+        "confidence": 0.95,
+        "rejected": true,
+        "source": "llm"
+    },
+    "__llm_button_reasoning": {
+        "primary": {
+            "index": 0,
+            "text": "Create Account",
+            "reasoning": "Button #0 'Create Account' uses the vibrant brand color #4965D2, making it the most prominent CTA on the page."
+        },
+        "secondary": {
+            "index": 3,
+            "text": "Login",
+            "reasoning": "Button #3 'Login' has a different background color (#F0F2FB) and serves as a secondary action, complementing the primary CTA."
+        },
+        "confidence": 0.95
+    },
+    "personality": {
+        "tone": "modern",
+        "energy": "high",
+        "targetAudience": "crypto investors and traders"
+    },
+    "designSystem": {
+        "framework": "custom",
+        "componentLibrary": ""
+    },
+    "confidence": {
+        "buttons": 0.95,
+        "colors": 0.9,
+        "overall": 0.925
+    },
+    "__llm_metadata": {
+        "logoSelection": {
+            "llmCalled": true,
+            "llmSucceeded": true,
+            "finalSource": "llm",
+            "rawLogoSelection": {
+                "selectedLogoIndex": 0,
+                "selectedLogoReasoning": "Selected #0 because it is visible, located in the header, links to the homepage, and matches the brand name 'CoinDCX'.",
+                "confidence": 0.95
+            }
+        },
+        "buttonClassification": {
+            "llmCalled": true,
+            "llmSucceeded": true
+        }
+    }
+}

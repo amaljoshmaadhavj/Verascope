@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "Verascope",
-    "slug": "verascope",
+    "name": "VerifyX-AI",
+    "slug": "verifyx-ai",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -16,7 +16,7 @@
     ],
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.verascope.app",
+      "bundleIdentifier": "com.verifyx.ai",
       "infoPlist": {
         "NSCameraUsageDescription": "Allow camera access for liveness verification",
         "NSFaceIDUsageDescription": "Allow Face ID for secure credential storage"
@@ -27,7 +27,7 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#000000"
       },
-      "package": "com.verascope.app",
+      "package": "com.verifyx.ai",
       "permissions": [
         "CAMERA",
         "INTERNET",
@@ -40,7 +40,7 @@
     "plugins": [
       "expo-router"
     ],
-    "scheme": "verascope",
+    "scheme": "verifyx-ai",
     "experiments": {
       "typedRoutes": true
     }

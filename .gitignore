@@ -7,8 +7,21 @@ venv/
 dist/
 build/
 __pycache__/
+*.py[cod]
 .env
+!.env.example
+**/.env
+**/.env.local
+**/.env.*.local
+*.env.local
 .expo/
 .next/
 .DS_Store
 /hackathon/
+
+# Generated local circuit and native build output
+*.wasm
+*.sym
+*.log
+android/.gradle/
+ios/Pods/

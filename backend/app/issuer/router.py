@@ -30,7 +30,7 @@ PRIVATE_KEY_PEM = PRIVATE_KEY.private_bytes(
 
 class IssuanceRequest(BaseModel):
     user_did: str = "did:key:zMockUserKey12345"
-    name: str = "Verascope User"
+    name: str = "VerifyX-AI User"
     dob: Optional[str] = None  # YYYY-MM-DD preferred
     birth_year: Optional[int] = None  # back-compat fallback
 

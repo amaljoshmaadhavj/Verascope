@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🛡️ Verascope
+# 🛡️ VerifyX-AI
 
 ### _Privacy-Preserving Identity Verification & Liveness Detection_
 
@@ -17,14 +17,14 @@
 
 ---
 
-Verascope is an end-to-end, privacy-preserving identity verification and liveness detection system. Built with zero-knowledge proofs (ZKPs), verifiable credentials (W3C standard), and advanced deep learning ensemble models, it guarantees high assurance of user authenticity without compromising privacy.
+VerifyX-AI is an end-to-end, privacy-preserving identity verification and liveness detection system. Built with zero-knowledge proofs (ZKPs), verifiable credentials (W3C standard), and advanced deep learning ensemble models, it guarantees high assurance of user authenticity without compromising privacy.
 
 The architecture encompasses a scalable FastAPI backend, a cross-platform React Native/Expo mobile wallet, a Zero-Knowledge circuit layer (Circom), and a Next.js relying-party demonstration application.
 
 ## 🌟 Key Features & Innovations
 
 ### 1. Multi-Modal Liveness & Deepfake Detection
-Unlike standard single-model solutions, Verascope employs a highly robust dual-model ensemble strategy. Both models operate completely offline/locally for maximized privacy and speed:
+Unlike standard single-model solutions, VerifyX-AI employs a highly robust dual-model ensemble strategy. Both models operate completely offline/locally for maximized privacy and speed:
 - **Silent-Face-Anti-Spoofing (MiniFASNet)**: Handles passive liveness detection, immediately catching 2D print attacks, screen replays, and physical mask overlays.
 - **Deepfake Classifier (HuggingFace SigLIP)**: Synthesizes high-dimensional facial embeddings to identify AI-generated or manipulated video/image injections.
 *Both deep learning pipelines must independently agree and authorize the session before enrollment progresses.*
@@ -54,7 +54,7 @@ The mobile application maps securely parsed credentials straight into the native
 
 ## 🏗️ System Architecture
 
-Verascope's codebase is structurally split into 4 core domain boundaries:
+VerifyX-AI's codebase is structurally split into 4 core domain boundaries:
 
 ### Backend (`/backend`)
 A high-performance **FastAPI** service serving as the central Issuer and global Verifier components.
@@ -80,12 +80,22 @@ The cryptographic deterministic constraints engine formatting polynomial proof c
 
 ## ⚙️ Local Setup & Installation
 
+### Prerequisites
+- Python 3.11+ and `pip` (or `uv`) for the backend and issuer.
+- Node.js 18+ and npm for the mobile, mock-cryptox, and circuit projects.
+- Circom 2.x on `PATH` only if recompiling the ZK circuit; the checked-in proving artifacts do not require recompilation.
+- A Gemini API key only for Gemini-assisted liveness endpoints. The key belongs in `backend/.env`, never in the mobile app.
+
 ### Backend (FastAPI)
 ```bash
 cd backend
-# Recommended: Create a virtual environment using 'uv' or 'pip'
-uv venv && source .venv/bin/activate
-uv pip install -r requirements.txt
+# Windows PowerShell
+py -3.11 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+
+# macOS/Linux alternative: uv venv && source .venv/bin/activate
+# Then: uv pip install -r requirements.txt
 
 # Run the API server
 uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
@@ -114,6 +124,16 @@ npm install
 npm run dev
 ```
 
+The mock app installs Next.js, React, Tailwind CSS, DID/VC libraries, QR rendering, and the anomaly graph library from `mock-cryptox/package.json`.
+
+### Circuit Tooling
+```bash
+cd circuits
+npm install
+```
+
+This installs `snarkjs` and `circomlib` for circuit development and proof tooling.
+
 ### ZK Circuit Compilation (Optional/Development)
 The project comes with pre-compiled `.wasm`, `.zkey`, and `verification_key.json` files. If you need to natively recompile the `age_check` logic definitions:
 ```bash
@@ -135,6 +155,6 @@ The platform coordinates through a highly-decoupled architecture:
 5. **Anomaly Evaluation Engine Context:** Fraud pipelines simultaneously categorize telemetry signals monitoring IP, DeviceFP, and session velocities against dynamic models.
 
 ---
-*Verascope — Because authenticating humanity shouldn't require compromising privacy.*
+*VerifyX-AI — Because authenticating humanity shouldn't require compromising privacy.*
 
 ---

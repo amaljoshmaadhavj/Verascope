@@ -1,6 +1,6 @@
 # Gemini Vision Integration Guide
 
-This guide covers setting up and using Google Gemini Vision in the Verascope backend for AI-powered image analysis — deepfake detection assist, liveness scoring, and document inspection.
+This guide covers setting up and using Google Gemini Vision in the VerifyX-AI backend for AI-powered image analysis — deepfake detection assist, liveness scoring, and document inspection.
 
 ---
 

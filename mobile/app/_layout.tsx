@@ -26,7 +26,7 @@ export default function RootLayout() {
         <Stack.Screen 
           name="index" 
           options={{ 
-            title: 'Verascope',
+            title: 'VerifyX-AI',
             headerShown: true,
           }} 
         />

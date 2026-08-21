@@ -7,7 +7,7 @@ import { Footer } from "../components/layout/Footer";
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Verascope",
+  title: "VerifyX-AI",
   description: "Advanced Entity Resolution and Anomaly Detection",
 };
 

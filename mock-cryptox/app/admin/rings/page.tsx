@@ -219,7 +219,7 @@ export default function AdminRingsDashboard() {
           <div>
             <div className="flex items-center gap-2 text-primary mb-1">
               <ShieldAlert size={20} />
-              <span className="text-sm font-bold uppercase tracking-wider">VerifyX Security Operations</span>
+              <span className="text-sm font-bold uppercase tracking-wider">Verascope Security Operations</span>
             </div>
             <h1 className="text-3xl font-bold text-gray-900">Tamil Nadu Live Traffic & Anomaly Detection</h1>
             <p className="text-gray-600 mt-1">Real-time geospatial node correlation (Open /admin/rings/attack page to trigger anomalies).</p>

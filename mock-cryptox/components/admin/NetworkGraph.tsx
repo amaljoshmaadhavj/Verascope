@@ -468,7 +468,7 @@ export function NetworkGraph({ data, onNodesRevealed }: { data?: GraphData; onNo
         })()}
 
         <div className="absolute bottom-3 left-3 bg-white/90 border border-gray-200 px-2 py-1 rounded text-[10px] text-gray-500 shadow-sm">
-          Tamil Nadu Region — VerifyX SOC
+          Tamil Nadu Region — Verascope SOC
         </div>
       </div>
 

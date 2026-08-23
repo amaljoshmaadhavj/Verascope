@@ -13,7 +13,7 @@ export default function BusinessPage() {
           Powering the next generation of business.
         </h1>
         <p className="text-xl mb-10 leading-relaxed" style={{ color: "var(--bankx-text-muted)" }}>
-          Everything your business needs to scale, from zero-fee accounts to corporate cards and rapid invoicing tools. Complete KYB instantly through VerifyX.
+          Everything your business needs to scale, from zero-fee accounts to corporate cards and rapid invoicing tools. Complete KYB instantly through Verascope.
         </p>
         <Link href="/bankx">
           <button className="bankx-btn-primary flex items-center justify-center text-lg px-8 py-4 font-bold">

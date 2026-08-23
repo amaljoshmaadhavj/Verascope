@@ -1,4 +1,4 @@
-# VerifyX Mobile App - TODO Checklist
+# Verascope Mobile App - TODO Checklist
 
 ## Feature 1: Foundation & Setup ✅
 
@@ -33,7 +33,7 @@
 - [x] Build share.tsx screen to generate and display QR code with VC payload
 - [x] Implement QR code payload structure (vc, nonce, timestamp)
 - [x] Create scan.tsx screen with barcode scanner for reading verifier URLs
-- [x] Add URL parsing and deep link handling for verifyx:// scheme
+- [x] Add URL parsing and deep link handling for verascope:// scheme
 - [x] Implement 'Share' button flow from vault to QR presentation screen
 
 ## Feature 5: Zero-Knowledge Proof Integration ✅

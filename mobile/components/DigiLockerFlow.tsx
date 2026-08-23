@@ -11,6 +11,7 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
+import { router } from 'expo-router';
 import { api } from '../lib/api';
 import { saveVC, StoredVC } from '../lib/vc';
 
@@ -53,20 +54,16 @@ export function DigiLockerFlow({ onComplete, onCancel }: Props) {
 
   const handleConsent = async () => {
     setStep('issuing');
-    try {
-      const result = await api.issueFromDigilocker({
-        aadhaar_number: aadhaar.replace(/\s/g, ''),
-        otp: otp
-      });
-      // result.credential is the JWT string
-      const storedVC = await saveVC(result.credential);
-      onComplete(storedVC);
-    } catch (error: any) {
-      console.error('issue from digilocker failed', error);
-      Alert.alert('Issuance Failed', String(error?.message ?? error), [
-        { text: 'Try Again', onPress: () => setStep('intro') },
-      ]);
-    }
+    // Navigate to liveness check with DigiLocker data
+    // After liveness passes, the result screen will issue the VC
+    router.replace({
+      pathname: '/(verify)/liveness',
+      params: {
+        digilocker_aadhaar: aadhaar.replace(/\s/g, ''),
+        digilocker_otp: otp,
+        flow: 'digilocker',
+      },
+    });
   };
 
   const renderIntro = () => (
@@ -119,7 +116,7 @@ export function DigiLockerFlow({ onComplete, onCancel }: Props) {
         keyboardType="number-pad"
         maxLength={14}
       />
-      <Text style={styles.digiHint}>Test Users: 111122223333 (Gautham), 111122223332 (Hiruthik), 111122223331 (Kishore)</Text>
+      <Text style={styles.digiHint}>Test Users: 111122223333 (Gautham), 111122223332 (Hiruthik), 111122223331 (Kishore), 696288304976 (Amal)</Text>
 
       <TouchableOpacity
         style={[styles.primaryButton, submitting && styles.buttonDisabled]}
@@ -164,7 +161,7 @@ export function DigiLockerFlow({ onComplete, onCancel }: Props) {
         <Text style={styles.consentTitle}>Consent Request</Text>
       </View>
       <Text style={styles.consentSubtext}>
-        <Text style={{fontWeight: 'bold'}}>VerifyX Issuer</Text> is requesting access to the following documents from your DigiLocker:
+        <Text style={{fontWeight: 'bold'}}>Verascope Issuer</Text> is requesting access to the following documents from your DigiLocker:
       </Text>
 
       <View style={styles.consentBox}>

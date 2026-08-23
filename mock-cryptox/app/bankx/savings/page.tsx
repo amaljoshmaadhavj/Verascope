@@ -13,7 +13,7 @@ export default function SavingsPage() {
           High-Yield Savings at 4.5% APY.
         </h1>
         <p className="text-xl mb-10 leading-relaxed" style={{ color: "var(--bankx-text-muted)" }}>
-          Grow your wealth faster. Our industry-leading APY means your money works as hard as you do, with zero minimum balance required. Open instantly with VerifyX.
+          Grow your wealth faster. Our industry-leading APY means your money works as hard as you do, with zero minimum balance required. Open instantly with Verascope.
         </p>
         <Link href="/bankx">
           <button className="bankx-btn-primary flex items-center justify-center text-lg px-8 py-4 font-bold">

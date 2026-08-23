@@ -1,8 +1,8 @@
-# VerifyX Mobile App - Implementation Summary
+# Verascope Mobile App - Implementation Summary
 
 ## Overview
 
-This document summarizes the implementation of the VerifyX mobile application based on the PLAN.md and TODO.md specifications.
+This document summarizes the implementation of the Verascope mobile application based on the PLAN.md and TODO.md specifications.
 
 ## Completed Features
 
@@ -39,7 +39,7 @@ This document summarizes the implementation of the VerifyX mobile application ba
 - ✅ Built share.tsx screen to generate and display QR code with VC payload
 - ✅ Implemented QR code payload structure (vc, nonce, timestamp, zkProof)
 - ✅ Created scan.tsx screen with barcode scanner for reading verifier URLs
-- ✅ Added URL parsing and deep link handling for verifyx:// scheme
+- ✅ Added URL parsing and deep link handling for verascope:// scheme
 - ✅ Implemented 'Share' button flow from vault to QR presentation screen
 
 ### 5. Zero-Knowledge Proof Integration ✅
@@ -122,7 +122,7 @@ mobile/
 
 ### QR Code Scanning
 - Camera-based QR code scanning
-- URL parsing for verifyx:// scheme
+- URL parsing for verascope:// scheme
 - HTTP/HTTPS URL handling with web browser
 - Session and request parameter extraction
 - Visual scan area with corner markers

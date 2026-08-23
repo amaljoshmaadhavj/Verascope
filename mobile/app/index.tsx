@@ -8,7 +8,7 @@ export default function Index() {
     <SafeAreaView style={styles.container}>
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <View style={styles.header}>
-          <Text style={styles.title}>VerifyX-AI</Text>
+          <Text style={styles.title}>Verascope</Text>
           <Text style={styles.subtitle}>Secure Identity Verification</Text>
         </View>
 
@@ -53,7 +53,7 @@ export default function Index() {
             <View style={{ flex: 1 }}>
               <Text style={styles.cardTitle}>Logged in applications</Text>
               <Text style={styles.cardDescription}>
-                Manage sites connected to your VerifyX-AI account
+                Manage sites connected to your Verascope account
               </Text>
             </View>
           </View>

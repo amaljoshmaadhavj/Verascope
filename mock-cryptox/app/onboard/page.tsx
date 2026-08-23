@@ -40,7 +40,7 @@ const FAILURE_COPY: Record<string, string> = {
   underage:
     "Your phone confirmed you don't meet the age requirement, so it refused to issue a proof.",
   no_credential:
-    "There's no age credential in this VerifyX wallet yet. Add your date of birth in the app first.",
+    "There's no age credential in this Verascope wallet yet. Add your date of birth in the app first.",
   user_cancelled: "You cancelled the request on your phone.",
   error: "Something went wrong while verifying.",
 };
@@ -68,7 +68,7 @@ function StageCopy({ stage, verifierHost }: { stage: Stage; verifierHost: string
     case "creating":
       return { title: "Setting things up…", desc: "Opening a verification session." };
     case "pending_face":
-      return { title: "Scan with the VerifyX app", desc: "Point your phone camera at this QR. Step 1 is a quick liveness check." };
+      return { title: "Scan with the Verascope app", desc: "Point your phone camera at this QR. Step 1 is a quick liveness check." };
     case "face_capturing":
       return { title: "Hold steady on your phone", desc: "Capturing a few frames so the AI can confirm you're a real person." };
     case "face_processing":
@@ -120,7 +120,7 @@ export default function OnboardPage() {
     } catch (e) {
       console.error(e);
       setStage("failed");
-      setResult({ code: "error", reason: "Could not reach VerifyX backend." });
+      setResult({ code: "error", reason: "Could not reach Verascope backend." });
     }
   };
 
@@ -171,7 +171,7 @@ export default function OnboardPage() {
   }, [sessionId]);
 
   const appLaunchUrl = sessionId
-    ? `verifyx://verify?session=${sessionId}&verifier=${encodeURIComponent(BACKEND_URL)}&flow=face_then_age`
+    ? `verascope://verify?session=${sessionId}&verifier=${encodeURIComponent(BACKEND_URL)}&flow=face_then_age`
     : "";
 
   const copy = StageCopy({ stage, verifierHost });

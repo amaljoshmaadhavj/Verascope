@@ -19,7 +19,7 @@ You must acknowledge this shortcut to the judges so they know you understand the
 
 Say this during the demo:
 
-"For this hackathon, we are self-asserting the date of birth via a form field right before the liveness check. However, in a production environment, VerifyX plugs directly into DigiLocker or a government ID OCR pipeline. The architecture remains identical: VerifyX acts as the credential issuer, signing the verified government DOB into the mobile secure-enclave, ready to be used in zero-knowledge proofs."
+"For this hackathon, we are self-asserting the date of birth via a form field right before the liveness check. However, in a production environment, Verascope plugs directly into DigiLocker or a government ID OCR pipeline. The architecture remains identical: Verascope acts as the credential issuer, signing the verified government DOB into the mobile secure-enclave, ready to be used in zero-knowledge proofs."
 
 This shows the judges you built the cryptographic plumbing correctly, even if you mocked the data entry point.
 
@@ -35,35 +35,35 @@ Is this right ?
 
 You are VERY close! The general idea of generating a cryptographic proof from DigiLocker data is correct, but your sequence of events and "who holds the data" is slightly misaligned with how standard Verifiable Credentials (VC) and Zero-Knowledge (ZK) architectures work.
 
-Here is the exact flow corrected for your system (VerifyX):
+Here is the exact flow corrected for your system (Verascope):
 
 The Correct Flow (How to pitch it):
-Phase 1: Getting the Identity (The VerifyX Wallet)
+Phase 1: Getting the Identity (The Verascope Wallet)
 
-The App: The user downloads your team's VerifyX Mobile App (Dev A's Expo app). This app acts as their personal identity wallet.
+The App: The user downloads your team's Verascope Mobile App (Dev A's Expo app). This app acts as their personal identity wallet.
 Face Scan: The user does a liveness face scan. Dev B’s backend validates they are a real human, not a deepfake.
-Data Retrieval: The VerifyX App authenticates with DigiLocker and pulls their official Date of Birth (DOB).
-The Issuance: The VerifyX backend securely signs a Verifiable Credential (VC) containing that DOB and sends it back to the user's phone. The DOB now lives safely inside the user's mobile secure storage.
+Data Retrieval: The Verascope App authenticates with DigiLocker and pulls their official Date of Birth (DOB).
+The Issuance: The Verascope backend securely signs a Verifiable Credential (VC) containing that DOB and sends it back to the user's phone. The DOB now lives safely inside the user's mobile secure storage.
 At this point, the user has a verified, cryptographically signed ID on their phone. Neither CryptoX nor Mock Bank is involved yet.
 
 Phase 2: Proving Identity to CryptoX or Mock Bank (The ZK Magic)
 
 The Request: The user goes to the Mock Bank website. The website says, "We need to know you are over 18. Scan this QR code."
-The Scan: The user scans the Mock Bank QR code using their VerifyX Mobile App.
-The Zero-Knowledge Proof (Local Computation): The VerifyX App sees the request. It takes the signed DOB from its secure storage and runs the circom circuit locally on the phone. It calculates: Is this DOB >= 18?
-The Submission: The VerifyX App generates a mathematical ZK Proof that the answer is "Yes" and sends only that proof to Mock Bank.
+The Scan: The user scans the Mock Bank QR code using their Verascope Mobile App.
+The Zero-Knowledge Proof (Local Computation): The Verascope App sees the request. It takes the signed DOB from its secure storage and runs the circom circuit locally on the phone. It calculates: Is this DOB >= 18?
+The Submission: The Verascope App generates a mathematical ZK Proof that the answer is "Yes" and sends only that proof to Mock Bank.
 The Verification: Mock Bank cryptographically verifies the proof. They log the user in successfully. Mock Bank never saw the user's DOB.
 Why Your Flow Was Slightly Off:
 In your flow, you said: "we integrate digilocker to get the dob information but do not send it to cryptox or bank. We then scan the qr in the bank app to verify age."
 
-The key missing piece was the VerifyX Mobile Wallet. DigiLocker doesn't talk directly to the bank or generate ZK proofs.
+The key missing piece was the Verascope Mobile Wallet. DigiLocker doesn't talk directly to the bank or generate ZK proofs.
 
-DigiLocker gives the data to VerifyX (your app/issuer). VerifyX signs it and stores it on the user's Phone. Then, the phone generates the ZK proof and gives it to the Bank.
+DigiLocker gives the data to Verascope (your app/issuer). Verascope signs it and stores it on the user's Phone. Then, the phone generates the ZK proof and gives it to the Bank.
 
 The Hackathon Shortcut Reminder:
-For the 24-hours you have, skip the DigiLocker API integration. Just have the user type their DOB into a signup form in the VerifyX app, run the face scan, and then issue the Verifiable Credential to the phone. The judges will care about the ZK math (Phase 2), not how well you can connect to a government API!
+For the 24-hours you have, skip the DigiLocker API integration. Just have the user type their DOB into a signup form in the Verascope app, run the face scan, and then issue the Verifiable Credential to the phone. The judges will care about the ZK math (Phase 2), not how well you can connect to a government API!
 
-Does this clarify the exact role of the VerifyX Wallet sitting between the government data and the end business?
+Does this clarify the exact role of the Verascope Wallet sitting between the government data and the end business?
 
 So, main reason we are using 2 application instead of one is to show that we can reuse the credential created in different application, without doing it for each app.
 
@@ -78,14 +78,14 @@ That is the absolute core architectural concept of Verifiable Credentials and Ze
 The "Why Two Apps?" Question:
 You got it exactly right. You are solving the "Password Fatigue / Repeated KYC" problem.
 Currently, you have to upload your Aadhaar/Passport to Binance, then to WazirX, then to HDFC Bank, then to Robinhood. What you're proving by having Mock CryptoX and Mock Bank is Interoperability.
-You are telling the judges: "Look, the identity is owned by the user, not the corporation. They verified their identity ONCE with VerifyX. Now they can cryptographically prove it to an infinite number of DApps or Web2 banks without ever exposing the raw PII again."
+You are telling the judges: "Look, the identity is owned by the user, not the corporation. They verified their identity ONCE with Verascope. Now they can cryptographically prove it to an infinite number of DApps or Web2 banks without ever exposing the raw PII again."
 
 The Demo Sequence:
 Your proposed demo flow is brilliant and highly effective.
 
 Pre-Demo (or Scene 1): You open your mobile app. You do a quick face scan and "type in your DOB" (simulating a government fetch). The phone receives the Verifiable Credential. This proves the Issuance and Liveness (Deepfake protection).
 
-Scene 2 (CryptoX): You go to Mock CryptoX, scan their QR code, and are instantly verified. You can do the whole "attacker vs VerifyX" pitch here.
+Scene 2 (CryptoX): You go to Mock CryptoX, scan their QR code, and are instantly verified. You can do the whole "attacker vs Verascope" pitch here.
 
 Scene 3 (Mock Bank): You immediately switch to Mock Bank, scan their QR code, and are instantly logged in there too!
 

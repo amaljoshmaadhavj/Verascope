@@ -1,4 +1,4 @@
-# VerifyX Mobile App - Quick Start Guide
+# Verascope Mobile App - Quick Start Guide
 
 ## Prerequisites
 

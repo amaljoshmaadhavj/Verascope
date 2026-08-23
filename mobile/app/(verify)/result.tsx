@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, ActivityIndicator, Alert } from 'react-native';
 import { useLocalSearchParams, router } from 'expo-router';
 import { api } from '../../lib/api';
@@ -18,23 +18,48 @@ export default function ResultScreen() {
   const verifierUrl = (Array.isArray(params.verifier) ? params.verifier[0] : params.verifier) || '';
   const inFaceThenAgeFlow = !!sessionId && !!verifierUrl;
 
+  const digilockerAadhaar = (Array.isArray(params.digilocker_aadhaar) ? params.digilocker_aadhaar[0] : params.digilocker_aadhaar) || '';
+  const digilockerOtp = (Array.isArray(params.digilocker_otp) ? params.digilocker_otp[0] : params.digilocker_otp) || '';
+  const isDigiLockerFlow = !!digilockerAadhaar && !!digilockerOtp;
+
   const verifierHost = (() => {
     try { return new URL(verifierUrl).host; } catch { return 'verifier'; }
   })();
+
+  // Auto-issue DigiLocker VC when liveness passes
+  useEffect(() => {
+    if (passed && isDigiLockerFlow && !isIssuing) {
+      handleIssueDigilockerCredential();
+    }
+  }, [passed, isDigiLockerFlow]);
+
+  const handleIssueDigilockerCredential = async () => {
+    setIsIssuing(true);
+    try {
+      const result = await api.issueFromDigilocker({
+        aadhaar_number: digilockerAadhaar,
+        otp: digilockerOtp,
+      });
+      await saveVC(result.credential);
+      Alert.alert('Success', 'Liveness verified & credential issued from DigiLocker!');
+      router.replace('/(wallet)/vault');
+    } catch (error: any) {
+      console.error('Error issuing DigiLocker credential:', error);
+      Alert.alert('Error', 'Liveness passed but failed to issue credential: ' + String(error?.message ?? error));
+    } finally {
+      setIsIssuing(false);
+    }
+  };
 
   const handleIssueCredential = async () => {
     setIsIssuing(true);
     try {
       const vcResponse = await api.issueVC({
-        sessionId: `session-${Date.now()}`,
-        userDetails: {
-          name: 'User Name',
-          dob: '1990-01-01',
-          email: 'user@example.com',
-        },
+        name: 'Verascope User',
+        dob: '2006-03-19',
       });
 
-      await saveVC(vcResponse.vc);
+      await saveVC(vcResponse.credential);
 
       Alert.alert('Success', 'Credential issued successfully!');
       router.push('/(wallet)/vault');
@@ -118,7 +143,18 @@ export default function ResultScreen() {
           </>
         )}
 
-        {passed && !inFaceThenAgeFlow && (
+        {passed && isDigiLockerFlow && (
+          <View style={[styles.button, styles.buttonDisabled]}>
+            {isIssuing ? (
+              <ActivityIndicator color="#ffffff" />
+            ) : null}
+            <Text style={styles.buttonText}>
+              {isIssuing ? 'Issuing Credential...' : 'Liveness Passed'}
+            </Text>
+          </View>
+        )}
+
+        {passed && !inFaceThenAgeFlow && !isDigiLockerFlow && (
           <TouchableOpacity
             style={[styles.button, isIssuing && styles.buttonDisabled]}
             onPress={handleIssueCredential}

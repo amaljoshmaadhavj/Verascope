@@ -8,7 +8,7 @@ from cryptography.hazmat.primitives.asymmetric import ed25519
 from cryptography.hazmat.primitives import serialization
 
 # Initialize FastAPI App
-app = FastAPI(title="VerifyX Mock W3C JWT-VC Issuer")
+app = FastAPI(title="Verascope Mock W3C JWT-VC Issuer")
 
 # ---------------------------------------------------------
 # HACKATHON SHORTCUT: Generate a static keypair on startup
@@ -49,7 +49,7 @@ class IssuanceRequest(BaseModel):
 async def issue_verifiable_credential(req: IssuanceRequest):
     """
     Issues a W3C-compliant Verifiable Credential in JWT format.
-    Contains the user's birth_year, signed by the VerifyX Issuer did:key.
+    Contains the user's birth_year, signed by the Verascope Issuer did:key.
     """
     now = int(time.time())
     
@@ -104,4 +104,4 @@ async def issue_verifiable_credential(req: IssuanceRequest):
 # For sanity checking to see if API is alive
 @app.get("/")
 def health_check():
-    return {"status": "VerifyX Issuer API is running", "did": ISSUER_DID_KEY}
+    return {"status": "Verascope Issuer API is running", "did": ISSUER_DID_KEY}

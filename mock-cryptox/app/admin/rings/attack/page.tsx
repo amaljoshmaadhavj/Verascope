@@ -70,7 +70,7 @@ export default function AttackDashboard() {
         </div>
         <h1 className="text-3xl font-bold font-sans text-gray-900 mb-2">Threat Simulator</h1>
         <p className="text-gray-500 mb-8">
-          This dashboard allows you to inject synthetic nodes into the VerifyX system. 
+          This dashboard allows you to inject synthetic nodes into the Verascope system. 
           Use this to test the SOC dashboard's anomaly detection capabilities in real-time.
         </p>
 

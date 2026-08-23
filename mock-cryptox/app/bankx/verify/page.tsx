@@ -82,7 +82,7 @@ export default function BankXVerifyPage() {
   }, [status, sessionId]);
 
   const appLaunchUrl = sessionId
-    ? `verifyx://verify?session=${sessionId}&verifier=${encodeURIComponent(BACKEND_URL)}`
+    ? `verascope://verify?session=${sessionId}&verifier=${encodeURIComponent(BACKEND_URL)}`
     : "";
 
   return (
@@ -97,7 +97,7 @@ export default function BankXVerifyPage() {
             <div className="flex flex-col items-center text-center">
               <Loader2 size={48} className="animate-spin mb-6" style={{ color: "var(--bankx-primary)" }} />
               <h2 className="text-2xl font-extrabold mb-2">Generating Secure Session...</h2>
-              <p className="text-sm" style={{ color: "var(--bankx-text-muted)" }}>Establishing end-to-end encrypted connection with VerifyX servers.</p>
+              <p className="text-sm" style={{ color: "var(--bankx-text-muted)" }}>Establishing end-to-end encrypted connection with Verascope servers.</p>
             </div>
           )}
 
@@ -108,7 +108,7 @@ export default function BankXVerifyPage() {
               </div>
               <h2 className="text-2xl font-extrabold mb-2 text-center">Scan to Verify</h2>
               <p className="text-center mb-8 text-sm" style={{ color: "var(--bankx-text-muted)" }}>
-                Open your VerifyX mobile app to prove your identity.
+                Open your Verascope mobile app to prove your identity.
               </p>
               
               <div className="mb-6 relative p-4 bg-white rounded-xl shadow-inner-glow">
@@ -144,7 +144,7 @@ export default function BankXVerifyPage() {
               </div>
               <h2 className="text-3xl font-extrabold mb-4 text-center">Account Active!</h2>
               <p className="text-center mb-10 text-lg leading-relaxed" style={{ color: "var(--bankx-text-muted)" }}>
-                Your VerifyX Zero-Knowledge proof was cryptographically verified. Your new BankX checking account is ready to use.
+                Your Verascope Zero-Knowledge proof was cryptographically verified. Your new BankX checking account is ready to use.
               </p>
               <Link href="/dashboard" className="w-full">
                 <button className="bankx-btn-primary w-full flex items-center justify-center py-4 text-lg font-bold">

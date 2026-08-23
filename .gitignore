@@ -1,27 +1,51 @@
-.claude/
-copilot-instructions.md
-tasks/
+# Dependencies
 node_modules/
-venv/
 .venv/
-dist/
-build/
+venv/
 __pycache__/
 *.py[cod]
+
+# Environment variables (secrets)
 .env
-!.env.example
 **/.env
 **/.env.local
 **/.env.*.local
 *.env.local
+!.env.example
+
+# Build outputs
+dist/
+build/
 .expo/
 .next/
-.DS_Store
-/hackathon/
 
-# Generated local circuit and native build output
-*.wasm
-*.sym
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# Logs
 *.log
+
+# Expo
+.expo/
+web-build/
+
+# Android/iOS native builds
 android/.gradle/
 ios/Pods/
+ios/build/
+android/build/
+
+# Generated circuit artifacts
+*.wasm
+*.sym
+
+# Project-specific
+.claude/
+copilot-instructions.md
+tasks/
+/hackathon/

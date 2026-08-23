@@ -13,7 +13,7 @@ export default function CreditCardsPage() {
           Credit cards built for cash back.
         </h1>
         <p className="text-xl mb-10 leading-relaxed" style={{ color: "var(--bankx-text-muted)" }}>
-          Earn unlimited 2% cash back on every purchase. No rotating categories to remember, no annual fees, and world-class travel protection. Apply instantly with VerifyX.
+          Earn unlimited 2% cash back on every purchase. No rotating categories to remember, no annual fees, and world-class travel protection. Apply instantly with Verascope.
         </p>
         <Link href="/bankx">
           <button className="bankx-btn-primary flex items-center justify-center text-lg px-8 py-4 font-bold">

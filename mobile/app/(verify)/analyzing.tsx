@@ -12,11 +12,15 @@ export default function AnalyzingScreen() {
     session?: string;
     verifier?: string;
     isGalleryUsed?: string;
+    digilocker_aadhaar?: string;
+    digilocker_otp?: string;
   }>();
 
   const sessionId = (params.session as string) ?? '';
   const verifierUrl = (params.verifier as string) ?? '';
   const isGalleryUsed = params.isGalleryUsed === 'true';
+  const digilockerAadhaar = (params.digilocker_aadhaar as string) ?? '';
+  const digilockerOtp = (params.digilocker_otp as string) ?? '';
 
   const centerUri = (Array.isArray(params.centerUri) ? params.centerUri[0] : params.centerUri) || '';
   const leftUri = (Array.isArray(params.leftUri) ? params.leftUri[0] : params.leftUri) || '';
@@ -84,6 +88,8 @@ export default function AnalyzingScreen() {
         ...(challenge ? { challenge: JSON.stringify(challenge) } : {}),
         ...(sessionId ? { session: sessionId } : {}),
         ...(verifierUrl ? { verifier: verifierUrl } : {}),
+        ...(digilockerAadhaar ? { digilocker_aadhaar: digilockerAadhaar } : {}),
+        ...(digilockerOtp ? { digilocker_otp: digilockerOtp } : {}),
       },
     });
   };

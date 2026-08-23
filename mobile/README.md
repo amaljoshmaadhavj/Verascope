@@ -1,6 +1,6 @@
-# VerifyX Mobile App
+# Verascope Mobile App
 
-Expo React Native mobile application for VerifyX identity verification system.
+Expo React Native mobile application for Verascope identity verification system.
 
 ## Prerequisites
 

@@ -18,7 +18,7 @@ export default function BankXPage() {
             for the <span style={{ color: "var(--bankx-secondary)" }}>modern world.</span>
           </h1>
           <p className="text-xl mb-10 max-w-lg leading-relaxed" style={{ color: "var(--bankx-text-muted)" }}>
-            Open a premium checking or savings account instantly. No branches, no paperwork. Just verify your identity securely with VerifyX and start banking.
+            Open a premium checking or savings account instantly. No branches, no paperwork. Just verify your identity securely with Verascope and start banking.
           </p>
           
           <div className="flex flex-col sm:flex-row gap-4">
@@ -26,7 +26,7 @@ export default function BankXPage() {
               <button 
                 className="bankx-btn-primary flex items-center justify-center text-lg px-8 py-4 font-bold"
               >
-                Open Account with VerifyX <ChevronRight size={20} className="ml-2" />
+                Open Account with Verascope <ChevronRight size={20} className="ml-2" />
               </button>
             </Link>
           </div>
@@ -56,14 +56,14 @@ export default function BankXPage() {
               </div>
               <h2 className="text-3xl font-extrabold mb-3 text-center">Instant Setup</h2>
               <p className="text-center mb-10 text-base leading-relaxed" style={{ color: "var(--bankx-text-muted)" }}>
-                No branches. No endless manual document uploads. Use your VerifyX credentials to instantly open your BankX checking account in seconds.
+                No branches. No endless manual document uploads. Use your Verascope credentials to instantly open your BankX checking account in seconds.
               </p>
 
               <Link href="/bankx/verify" className="w-full">
                 <button 
                   className="bankx-btn-primary w-full flex items-center justify-center py-4 text-lg font-bold"
                 >
-                  Continue with VerifyX <ArrowRight size={24} className="ml-3" />
+                  Continue with Verascope <ArrowRight size={24} className="ml-3" />
                 </button>
               </Link>
               
@@ -90,7 +90,7 @@ export default function BankXPage() {
               {
                 icon: <Zap size={32} />,
                 title: "Lightning Fast Onboarding",
-                desc: "Say goodbye to manual document verification. Our VerifyX integration approves you in milliseconds."
+                desc: "Say goodbye to manual document verification. Our Verascope integration approves you in milliseconds."
               },
               {
                 icon: <Lock size={32} />,

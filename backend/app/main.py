@@ -11,7 +11,7 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-app = FastAPI(title="VerifyX-AI Backend")
+app = FastAPI(title="Verascope Backend")
 
 # Allow CORS for mobile app and web frontend
 app.add_middleware(
@@ -34,4 +34,4 @@ if os.path.isdir(ZK_ASSETS_DIR):
 
 @app.get("/")
 def read_root():
-    return {"message": "VerifyX-AI backend running"}
+    return {"message": "Verascope backend running"}

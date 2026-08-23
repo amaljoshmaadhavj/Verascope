@@ -32,10 +32,19 @@ const STEP_ARROW: Record<Step, string> = {
 type Phase = 'idle' | 'prep' | 'prompt' | 'countdown' | 'review' | 'submitting';
 
 export default function LivenessScreen() {
-  const params = useLocalSearchParams<{ session?: string; verifier?: string; flow?: string; startWithGallery?: string }>();
+  const params = useLocalSearchParams<{
+    session?: string;
+    verifier?: string;
+    flow?: string;
+    startWithGallery?: string;
+    digilocker_aadhaar?: string;
+    digilocker_otp?: string;
+  }>();
   const sessionId = (params.session as string) ?? '';
   const verifierUrl = (params.verifier as string) ?? '';
   const startWithGallery = params.startWithGallery === 'true';
+  const digilockerAadhaar = (params.digilocker_aadhaar as string) ?? '';
+  const digilockerOtp = (params.digilocker_otp as string) ?? '';
 
   const [permission, requestPermission] = useCameraPermissions();
   const [phase, setPhase] = useState<Phase>('idle');
@@ -193,6 +202,8 @@ export default function LivenessScreen() {
         isGalleryUsed: isGalleryUsed.toString(),
         ...(sessionId ? { session: sessionId } : {}),
         ...(verifierUrl ? { verifier: verifierUrl } : {}),
+        ...(digilockerAadhaar ? { digilocker_aadhaar: digilockerAadhaar } : {}),
+        ...(digilockerOtp ? { digilocker_otp: digilockerOtp } : {}),
       },
     });
   };

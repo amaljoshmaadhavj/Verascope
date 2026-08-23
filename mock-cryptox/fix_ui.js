@@ -109,7 +109,7 @@ export default function VerifyAgePage() {
     };
   }, [status, sessionId]);
 
-  const appLaunchUrl = \`verifyx://verify?session=\${sessionId}&verifier=\${encodeURIComponent(
+  const appLaunchUrl = \`verascope://verify?session=\${sessionId}&verifier=\${encodeURIComponent(
     typeof window !== 'undefined' ? window.location.origin : ''
   )}\`;
 
@@ -149,8 +149,8 @@ export default function VerifyAgePage() {
                     )}
                   </div>
                   <div className="text-center w-full max-w-sm space-y-4">
-                    <h3 className="text-xl font-semibold text-gray-900">Scan with VerifyX App</h3>
-                    <p className="text-gray-500">Open your VerifyX mobile wallet and scan this QR code to generate a Zero-Knowledge Proof.</p>
+                    <h3 className="text-xl font-semibold text-gray-900">Scan with Verascope App</h3>
+                    <p className="text-gray-500">Open your Verascope mobile wallet and scan this QR code to generate a Zero-Knowledge Proof.</p>
                   </div>
                 </div>
               )}
@@ -202,7 +202,7 @@ export default function VerifyAgePage() {
                 Traditional KYC is like handing your entire wallet to a bouncer. They see your exact birthdate, full name, and home address just to check if you are 18.
               </p>
               <p className="text-gray-300 text-sm leading-relaxed">
-                Here, VerifyX uses a <strong>Zero-Knowledge Proof (zk-SNARK)</strong>. Instead of sending your Date of Birth over the internet, your phone downloads the mathematical rule (<code className="text-green-400 bg-gray-800 px-1.5 py-0.5 rounded shadow-sm">current_date - birth_date &gt;= 180000</code>). The phone does the math locally, and only sends back a cryptographic "True" — a mathematical guarantee that cannot be forged, without ever exposing your actual data.
+                Here, Verascope uses a <strong>Zero-Knowledge Proof (zk-SNARK)</strong>. Instead of sending your Date of Birth over the internet, your phone downloads the mathematical rule (<code className="text-green-400 bg-gray-800 px-1.5 py-0.5 rounded shadow-sm">current_date - birth_date &gt;= 180000</code>). The phone does the math locally, and only sends back a cryptographic "True" — a mathematical guarantee that cannot be forged, without ever exposing your actual data.
               </p>
             </Card>
 

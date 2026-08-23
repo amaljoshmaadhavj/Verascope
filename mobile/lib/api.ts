@@ -24,6 +24,7 @@ const getBaseUrl = () => {
 };
 
 const API_BASE_URL = getBaseUrl();
+export { API_BASE_URL };
 console.log('[API] base URL:', API_BASE_URL);
 
 export interface GeminiLivenessResult {
@@ -85,19 +86,17 @@ export interface ChallengeLivenessResult {
 }
 
 export interface VCRequest {
-  sessionId: string;
-  userDetails: {
-    name: string;
-    dob: string;
-    email?: string;
-  };
+  name: string;
+  dob: string;
+  birth_year?: number;
+  user_did?: string;
 }
 
 export interface VCResponse {
-  vc: string;
-  id: string;
-  issuedAt: string;
-  expiresAt: string;
+  status: string;
+  issuer_did: string;
+  credential: string;
+  decoded_payload: any;
 }
 
 export interface ZKProofRequest {
@@ -230,7 +229,7 @@ class ApiClient {
   }
 
   async issueVC(request: VCRequest): Promise<VCResponse> {
-    return this.request<VCResponse>('/vc/issue', {
+    return this.request<VCResponse>('/issue-vc', {
       method: 'POST',
       body: JSON.stringify(request),
     });
@@ -249,7 +248,7 @@ class ApiClient {
       method: 'POST',
       body: JSON.stringify({
         dob: args.dob,
-        name: args.name ?? 'VerifyX User',
+        name: args.name ?? 'Verascope User',
       }),
     });
   }

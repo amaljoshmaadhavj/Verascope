@@ -86,6 +86,7 @@ interface Props {
   onProof: (proof: ZKProof) => void;
   onError: (msg: string) => void;
   onStage?: (stage: string) => void;
+  onReady?: () => void;
 }
 
 export default function ZKProofWebview({
@@ -94,32 +95,48 @@ export default function ZKProofWebview({
   onProof,
   onError,
   onStage,
+  onReady,
 }: Props) {
   const webRef = useRef<WebView>(null);
+  const readyRef = useRef(false);
   const sentRef = useRef(false);
+
+  const sendGenerate = (inp: ZKInput) => {
+    if (sentRef.current) return;
+    sentRef.current = true;
+    const payload = JSON.stringify({ type: 'generate', input: inp });
+    webRef.current?.injectJavaScript(`(function(){
+      try {
+        var msg = ${JSON.stringify(payload)};
+        window.dispatchEvent(new MessageEvent('message', { data: msg }));
+      } catch(e){}
+      true;
+    })();`);
+  };
 
   useEffect(() => {
     sentRef.current = false;
+    if (input && readyRef.current) {
+      sendGenerate(input);
+    }
   }, [input]);
 
   const handleMessage = (event: any) => {
     try {
       const data = JSON.parse(event.nativeEvent.data);
-      if (data.type === 'ready' && input && !sentRef.current) {
-        sentRef.current = true;
-        const payload = JSON.stringify({ type: 'generate', input });
-        webRef.current?.injectJavaScript(`(function(){
-          try {
-            var msg = ${JSON.stringify(payload)};
-            window.dispatchEvent(new MessageEvent('message', { data: msg }));
-          } catch(e){}
-          true;
-        })();`);
+      if (data.type === 'ready') {
+        readyRef.current = true;
+        onReady?.();
+        if (input && !sentRef.current) {
+          sendGenerate(input);
+        }
       } else if (data.type === 'log' && data.stage) {
         onStage?.(data.stage);
       } else if (data.type === 'result') {
+        sentRef.current = false;
         onProof({ proof: data.proof, publicSignals: data.publicSignals });
       } else if (data.type === 'error') {
+        sentRef.current = false;
         onError(data.message || 'unknown error');
       }
     } catch (e) {

@@ -30,7 +30,7 @@ PRIVATE_KEY_PEM = PRIVATE_KEY.private_bytes(
 
 class IssuanceRequest(BaseModel):
     user_did: str = "did:key:zMockUserKey12345"
-    name: str = "VerifyX-AI User"
+    name: str = "Verascope User"
     dob: Optional[str] = None  # YYYY-MM-DD preferred
     birth_year: Optional[int] = None  # back-compat fallback
 
@@ -56,7 +56,8 @@ class DigiLockerIssuanceRequest(BaseModel):
 MOCK_DIGILOCKER_DB = {
     "111122223333": {"name": "Gautham", "dob": "2006-01-01"},
     "111122223332": {"name": "Hiruthik", "dob": "2008-01-01"},
-    "111122223331": {"name": "Kishore", "dob": "2012-01-01"}
+    "111122223331": {"name": "Kishore", "dob": "2012-01-01"},
+    "696288304976": {"name": "Amal", "dob": "2006-03-19"},
 }
 
 

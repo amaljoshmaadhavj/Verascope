@@ -30,7 +30,7 @@ const FAILURE_COPY: Record<string, string> = {
   underage:
     "Your phone confirmed you don't meet the age requirement, so it refused to issue a proof.",
   no_credential:
-    "There's no age credential in this VerifyX wallet yet. Add your date of birth in the app first.",
+    "There's no age credential in this Verascope wallet yet. Add your date of birth in the app first.",
   user_cancelled: "You cancelled the request on your phone.",
   error: "Something went wrong while generating the proof.",
 };
@@ -152,7 +152,7 @@ export default function VerifyAgePage() {
   }, [status, sessionId]);
 
   const appLaunchUrl = sessionId
-    ? `verifyx://verify?session=${sessionId}&verifier=${encodeURIComponent(BACKEND_URL)}`
+    ? `verascope://verify?session=${sessionId}&verifier=${encodeURIComponent(BACKEND_URL)}`
     : "";
 
   const failureCopy = (result?.code && FAILURE_COPY[result.code]) || FAILURE_COPY.error;
@@ -169,7 +169,7 @@ export default function VerifyAgePage() {
             Prove your age. <span className="text-blue-600">Reveal nothing.</span>
           </h1>
           <p className="text-lg text-gray-600 max-w-2xl mx-auto">
-            Scan the QR with your VerifyX app. Your phone proves you&rsquo;re 18+
+            Scan the QR with your Verascope app. Your phone proves you&rsquo;re 18+
             without ever sending us your date of birth.
           </p>
         </div>
@@ -213,10 +213,10 @@ export default function VerifyAgePage() {
                       )}
                     </div>
                     <h3 className="text-xl font-semibold text-gray-900 mb-1">
-                      Scan with the VerifyX app
+                      Scan with the Verascope app
                     </h3>
                     <p className="text-gray-500 text-center text-sm max-w-sm">
-                      Open VerifyX on your phone and point the camera at this QR
+                      Open Verascope on your phone and point the camera at this QR
                       code. The proof is generated on your device.
                     </p>
                     {sessionId && (
@@ -292,7 +292,7 @@ export default function VerifyAgePage() {
                 — just to check if you&rsquo;re 18.
               </p>
               <p className="text-gray-300 text-sm leading-relaxed mb-3">
-                <strong className="text-white">VerifyX way:</strong> your phone
+                <strong className="text-white">Verascope way:</strong> your phone
                 solves a sealed math puzzle (
                 <code className="text-green-400 bg-gray-800 px-1.5 py-0.5 rounded text-xs">
                   current_year − birth_year ≥ 18

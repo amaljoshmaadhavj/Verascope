@@ -24,14 +24,14 @@ export default function ScanScreen() {
     try {
       if (data.startsWith('http://') || data.startsWith('https://')) {
         await WebBrowser.openBrowserAsync(data);
-      } else if (data.startsWith('verifyx://')) {
+      } else if (data.startsWith('verascope://')) {
         const url = new URL(data);
         const session = url.searchParams.get('session');
         const verifier = url.searchParams.get('verifier');
         const request = url.searchParams.get('request');
         const flow = url.searchParams.get('flow');
 
-        const isVerifyAction = url.host === 'verify' || data.startsWith('verifyx://verify');
+        const isVerifyAction = url.host === 'verify' || data.startsWith('verascope://verify');
 
         if (isVerifyAction && session && verifier) {
           if (flow === 'face_then_age') {
@@ -51,7 +51,7 @@ export default function ScanScreen() {
             params: { session, ...(request ? { request } : {}) },
           });
         } else {
-          Alert.alert('Invalid QR Code', 'This QR code is not valid for VerifyX');
+          Alert.alert('Invalid QR Code', 'This QR code is not valid for Verascope');
         }
       } else {
         try {

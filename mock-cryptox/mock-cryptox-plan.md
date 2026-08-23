@@ -61,7 +61,7 @@ mock-cryptox/
 **Purpose**: QR display for mobile scan, verification result
 **Components:**
 - Header: "Complete Your KYC"
-- Instructions: "Scan QR with VerifyX app"
+- Instructions: "Scan QR with Verascope app"
 - Large QR code display (centered, prominent)
 - Session ID display
 - Status indicator: "Waiting for verification..."

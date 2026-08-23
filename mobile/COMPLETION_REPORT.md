@@ -1,8 +1,8 @@
-# VerifyX Mobile App - Completion Report
+# Verascope Mobile App - Completion Report
 
 ## Executive Summary
 
-The VerifyX mobile application has been successfully implemented according to the specifications in PLAN.md and TODO.md. All 59 tasks have been completed, creating a fully functional Expo React Native application for identity verification with liveness detection, verifiable credentials, QR code sharing, and zero-knowledge proof integration.
+The Verascope mobile application has been successfully implemented according to the specifications in PLAN.md and TODO.md. All 59 tasks have been completed, creating a fully functional Expo React Native application for identity verification with liveness detection, verifiable credentials, QR code sharing, and zero-knowledge proof integration.
 
 ## Implementation Status
 
@@ -77,7 +77,7 @@ The VerifyX mobile application has been successfully implemented according to th
 
 ### 4. QR Code Scanning
 - Camera-based scanning with expo-camera
-- URL parsing for verifyx:// scheme
+- URL parsing for verascope:// scheme
 - HTTP/HTTPS URL handling
 - Session parameter extraction
 - Visual scan area with corner markers
@@ -213,7 +213,7 @@ The app integrates with the FastAPI backend through the following endpoints:
 
 ## Conclusion
 
-The VerifyX mobile application has been successfully implemented with all required features. The app is ready for testing and integration with the backend. All code follows best practices and is properly documented.
+The Verascope mobile application has been successfully implemented with all required features. The app is ready for testing and integration with the backend. All code follows best practices and is properly documented.
 
 ### Files Created: 21
 - 7 screen files

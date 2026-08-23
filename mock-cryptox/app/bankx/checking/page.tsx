@@ -13,7 +13,7 @@ export default function CheckingPage() {
           Premium Checking without the fees.
         </h1>
         <p className="text-xl mb-10 leading-relaxed" style={{ color: "var(--bankx-text-muted)" }}>
-          Experience a checking account that pays you back. Zero overdraft fees, zero monthly maintenance fees, and early direct deposits. Open instantly with VerifyX.
+          Experience a checking account that pays you back. Zero overdraft fees, zero monthly maintenance fees, and early direct deposits. Open instantly with Verascope.
         </p>
         <Link href="/bankx">
           <button className="bankx-btn-primary flex items-center justify-center text-lg px-8 py-4 font-bold">

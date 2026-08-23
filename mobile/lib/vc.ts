@@ -1,6 +1,6 @@
 import * as SecureStore from 'expo-secure-store';
 
-const VC_STORAGE_KEY = 'verifyx_vcs';
+const VC_STORAGE_KEY = 'verascope_vcs';
 const VC_PREFIX = 'vc_';
 
 export interface StoredVC {

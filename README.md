@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🛡️ VerifyX-AI
+# 🛡️ Verascope
 
 ### _Privacy-Preserving Identity Verification & Liveness Detection_
 
@@ -17,14 +17,14 @@
 
 ---
 
-VerifyX-AI is an end-to-end, privacy-preserving identity verification and liveness detection system. Built with zero-knowledge proofs (ZKPs), verifiable credentials (W3C standard), and advanced deep learning ensemble models, it guarantees high assurance of user authenticity without compromising privacy.
+Verascope is an end-to-end, privacy-preserving identity verification and liveness detection system. Built with zero-knowledge proofs (ZKPs), verifiable credentials (W3C standard), and advanced deep learning ensemble models, it guarantees high assurance of user authenticity without compromising privacy.
 
 The architecture encompasses a scalable FastAPI backend, a cross-platform React Native/Expo mobile wallet, a Zero-Knowledge circuit layer (Circom), and a Next.js relying-party demonstration application.
 
 ## 🌟 Key Features & Innovations
 
 ### 1. Multi-Modal Liveness & Deepfake Detection
-Unlike standard single-model solutions, VerifyX-AI employs a highly robust dual-model ensemble strategy. Both models operate completely offline/locally for maximized privacy and speed:
+Unlike standard single-model solutions, Verascope employs a highly robust dual-model ensemble strategy. Both models operate completely offline/locally for maximized privacy and speed:
 - **Silent-Face-Anti-Spoofing (MiniFASNet)**: Handles passive liveness detection, immediately catching 2D print attacks, screen replays, and physical mask overlays.
 - **Deepfake Classifier (HuggingFace SigLIP)**: Synthesizes high-dimensional facial embeddings to identify AI-generated or manipulated video/image injections.
 *Both deep learning pipelines must independently agree and authorize the session before enrollment progresses.*
@@ -54,7 +54,7 @@ The mobile application maps securely parsed credentials straight into the native
 
 ## 🏗️ System Architecture
 
-VerifyX-AI's codebase is structurally split into 4 core domain boundaries:
+Verascope's codebase is structurally split into 4 core domain boundaries:
 
 ### Backend (`/backend`)
 A high-performance **FastAPI** service serving as the central Issuer and global Verifier components.
@@ -155,6 +155,6 @@ The platform coordinates through a highly-decoupled architecture:
 5. **Anomaly Evaluation Engine Context:** Fraud pipelines simultaneously categorize telemetry signals monitoring IP, DeviceFP, and session velocities against dynamic models.
 
 ---
-*VerifyX-AI — Because authenticating humanity shouldn't require compromising privacy.*
+*Verascope — Because authenticating humanity shouldn't require compromising privacy.*
 
 ---

@@ -3,14 +3,14 @@ import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, Alert } fr
 import { useLocalSearchParams, router } from 'expo-router';
 import QRCode from 'react-native-qrcode-svg';
 import { getVC, getVCClaims, extractDOBFromVC, getCurrentYear } from '../../lib/vc';
-import { generateAgeProof } from '../../lib/zk';
+import { useZKProof } from '../../lib/useZKProof';
 
 export default function ShareScreen() {
   const params = useLocalSearchParams();
   const [vc, setVC] = useState<any>(null);
   const [qrData, setQrData] = useState<string>('');
   const [loading, setLoading] = useState(true);
-  const [generatingProof, setGeneratingProof] = useState(false);
+  const { generateProof, WebView: ZKWebView, stage } = useZKProof();
 
   useEffect(() => {
     loadVCAndGenerateQR();
@@ -20,7 +20,7 @@ export default function ShareScreen() {
     try {
       const vcId = params.vcId as string;
       const storedVC = await getVC(vcId);
-      
+
       if (!storedVC) {
         Alert.alert('Error', 'Credential not found');
         router.back();
@@ -29,25 +29,16 @@ export default function ShareScreen() {
 
       setVC(storedVC);
 
-      const claims = getVCClaims(storedVC);
       const dobYear = extractDOBFromVC(storedVC.payload);
-      
+
       let zkProof = null;
       if (dobYear) {
-        setGeneratingProof(true);
-        try {
-          const currentYear = getCurrentYear();
-          const age = currentYear - dobYear;
-          if (age >= 18) {
-            zkProof = await generateAgeProof({ dobYear, currentYear });
-          } else {
-            Alert.alert('Age Requirement Not Met', 'You must be 18 or older to share this credential with age verification.');
-          }
-        } catch (error) {
-          console.error('Error generating ZK proof:', error);
-          Alert.alert('Error', 'Failed to generate age proof');
-        } finally {
-          setGeneratingProof(false);
+        const currentYear = getCurrentYear();
+        const age = currentYear - dobYear;
+        if (age >= 18) {
+          zkProof = await generateProof({ birthYear: dobYear, currentYear });
+        } else {
+          Alert.alert('Age Requirement Not Met', 'You must be 18 or older to share this credential with age verification.');
         }
       }
 
@@ -71,9 +62,12 @@ export default function ShareScreen() {
     }
   };
 
+  const isGenerating = stage && stage !== 'done' && stage !== 'error';
+
   if (loading) {
     return (
       <View style={styles.container}>
+        {ZKWebView}
         <ActivityIndicator size="large" color="#0066ff" />
       </View>
     );
@@ -81,18 +75,20 @@ export default function ShareScreen() {
 
   return (
     <View style={styles.container}>
+      {ZKWebView}
       <View style={styles.header}>
         <Text style={styles.title}>Share Credential</Text>
         <Text style={styles.subtitle}>Scan this QR code to verify your identity</Text>
       </View>
 
       <View style={styles.qrContainer}>
-        {generatingProof ? (
+        {isGenerating ? (
           <View style={styles.loadingContainer}>
             <ActivityIndicator size="large" color="#0066ff" />
             <Text style={styles.loadingText}>Generating ZK proof...</Text>
+            <Text style={styles.stageText}>{stage}</Text>
           </View>
-        ) : (
+        ) : qrData ? (
           <View style={styles.qrWrapper}>
             <QRCode
               value={qrData}
@@ -101,7 +97,7 @@ export default function ShareScreen() {
               backgroundColor="#000000"
             />
           </View>
-        )}
+        ) : null}
       </View>
 
       <View style={styles.infoContainer}>
@@ -169,6 +165,11 @@ const styles = StyleSheet.create({
     color: '#ffffff',
     fontSize: 16,
     marginTop: 16,
+  },
+  stageText: {
+    color: '#888888',
+    fontSize: 12,
+    marginTop: 8,
   },
   qrWrapper: {
     padding: 20,

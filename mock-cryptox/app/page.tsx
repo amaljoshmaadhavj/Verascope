@@ -26,7 +26,7 @@ export default function Home() {
           </h1>
 
           <p className="text-xl md:text-2xl text-gray-700 mb-10 max-w-2xl font-medium">
-            Start investing in 100+ cryptocurrencies. Secure, compliant, and privacy-first with VerifyX zero-knowledge verification.
+            Start investing in 100+ cryptocurrencies. Secure, compliant, and privacy-first with Verascope zero-knowledge verification.
           </p>
 
           <div className="flex flex-col items-center gap-6 w-full">
@@ -91,7 +91,7 @@ export default function Home() {
           <div className="bg-gray-50 rounded-2xl p-8 border border-gray-100">
             <Zap className="text-primary w-12 h-12 mb-6" />
             <h3 className="text-xl font-bold text-gray-900 mb-3">Instant KYC</h3>
-            <p className="text-gray-600">Forget waiting 24 hours. Connect your VerifyX wallet, complete a biometric check, and start trading in under 60 seconds.</p>
+            <p className="text-gray-600">Forget waiting 24 hours. Connect your Verascope wallet, complete a biometric check, and start trading in under 60 seconds.</p>
           </div>
 
           <div className="bg-gray-50 rounded-2xl p-8 border border-gray-100">

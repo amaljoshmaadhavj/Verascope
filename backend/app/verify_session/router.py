@@ -139,10 +139,12 @@ def submit_proof(req: SubmitRequest):
                 json.dump(req.publicSignals, f)
 
             # Run actual ZK proof verification via node snarkjs cli!
+            # shell=True needed on Windows so "npx" resolves to npx.cmd
             verify_cmd = subprocess.run(
-                ["npx", "snarkjs", "groth16", "verify", vkey_path, public_path, proof_path],
+                "npx snarkjs groth16 verify {} {} {}".format(vkey_path, public_path, proof_path),
                 capture_output=True,
-                text=True
+                text=True,
+                shell=True,
             )
 
             passed = verify_cmd.returncode == 0 and "OK" in verify_cmd.stdout

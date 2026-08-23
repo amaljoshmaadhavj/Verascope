@@ -71,12 +71,8 @@ export default function ResultScreen() {
     }
   };
 
-  const handleVerifyAgeNext = async () => {
-    try {
-      await api.setVerifyStage({ verifierUrl, sessionId, stage: 'pending_age' });
-    } catch (e) {
-      console.warn('stage push failed', e);
-    }
+  const handleVerifyAgeNext = () => {
+    api.setVerifyStage({ verifierUrl, sessionId, stage: 'pending_age' }).catch(() => {});
     router.replace({
       pathname: '/(verify)/age-verify' as any,
       params: { session: sessionId, verifier: verifierUrl },

@@ -136,13 +136,17 @@ async def generate_with_fallback(contents, config=None):
                 contents=contents,
                 config=config,
             )
+        except genai_errors.ServerError as e:
+            # 503/500 — transient, try next key
+            last_error = e
+            print(f"[gemini] server error attempt {attempt+1}/{n_keys}: {e}")
+            continue
         except genai_errors.ClientError as e:
             status = getattr(e, "status_code", None)
             if status in (400, 403):
-                # Key is invalid — disable it and retry with next key
                 rotator.disable_key(client)
                 last_error = e
-                print(f"[gemini] key attempt {attempt+1}/{n_keys} failed: {e}")
+                print(f"[gemini] key attempt {attempt+1}/{n_keys} disabled: {e}")
                 continue
-            raise  # other errors (500, etc) — let caller handle
+            raise
     raise last_error

@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, ActivityIndicator, Alert } from 'react-native';
 import { useLocalSearchParams, router } from 'expo-router';
 import { verifyAgeProof } from '../../lib/zk';
-import { saveVC } from '../../lib/vc';
+import { saveVC, getAgeFromClaims } from '../../lib/vc';
 
 export default function VerifyResultScreen() {
   const params = useLocalSearchParams();
@@ -99,12 +99,15 @@ export default function VerifyResultScreen() {
               </View>
             )}
             
-            {claims.dob && (
-              <View style={styles.infoRow}>
-                <Text style={styles.infoLabel}>Date of Birth:</Text>
-                <Text style={styles.infoValue}>{claims.dob}</Text>
-              </View>
-            )}
+            {(() => {
+              const age = getAgeFromClaims(claims);
+              return age !== null ? (
+                <View style={styles.infoRow}>
+                  <Text style={styles.infoLabel}>Age:</Text>
+                  <Text style={styles.infoValue}>{age} years</Text>
+                </View>
+              ) : null;
+            })()}
 
             {claims.kyc !== undefined && (
               <View style={styles.infoRow}>

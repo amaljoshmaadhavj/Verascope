@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Alert, ActivityIndicator } from 'react-native';
 import { router } from 'expo-router';
-import { listVCs, deleteVC, isVCExpired, getVCClaims, StoredVC } from '../../lib/vc';
+import { listVCs, deleteVC, isVCExpired, getVCClaims, getAgeFromClaims, StoredVC } from '../../lib/vc';
 
 export default function VaultScreen() {
   const [vcs, setVCs] = useState<StoredVC[]>([]);
@@ -120,18 +120,15 @@ export default function VaultScreen() {
                       <Text style={styles.claimValue}>{claims.name}</Text>
                     </View>
                   )}
-                  {claims.dob && (
-                    <View style={styles.claimRow}>
-                      <Text style={styles.claimLabel}>DOB:</Text>
-                      <Text style={styles.claimValue}>{claims.dob}</Text>
-                    </View>
-                  )}
-                  {claims.birth_year && !claims.dob && (
-                    <View style={styles.claimRow}>
-                      <Text style={styles.claimLabel}>Birth Year:</Text>
-                      <Text style={styles.claimValue}>{claims.birth_year}</Text>
-                    </View>
-                  )}
+                  {(() => {
+                    const age = getAgeFromClaims(claims);
+                    return age !== null ? (
+                      <View style={styles.claimRow}>
+                        <Text style={styles.claimLabel}>Age:</Text>
+                        <Text style={styles.claimValue}>{age} years</Text>
+                      </View>
+                    ) : null;
+                  })()}
                   {claims.kyc !== undefined && (
                     <View style={styles.claimRow}>
                       <Text style={styles.claimLabel}>KYC Status:</Text>

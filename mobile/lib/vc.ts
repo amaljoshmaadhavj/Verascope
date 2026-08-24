@@ -127,3 +127,22 @@ export function extractDOBFromVC(vcPayload: any): number | null {
 export function getCurrentYear(): number {
   return new Date().getFullYear();
 }
+
+export function getAgeFromClaims(claims: any): number | null {
+  if (typeof claims.birth_year === 'number') {
+    return new Date().getFullYear() - claims.birth_year;
+  }
+  if (claims.dob) {
+    const d = new Date(claims.dob);
+    if (!isNaN(d.getTime())) {
+      const now = new Date();
+      let age = now.getFullYear() - d.getFullYear();
+      const monthDiff = now.getMonth() - d.getMonth();
+      if (monthDiff < 0 || (monthDiff === 0 && now.getDate() < d.getDate())) {
+        age--;
+      }
+      return age;
+    }
+  }
+  return null;
+}

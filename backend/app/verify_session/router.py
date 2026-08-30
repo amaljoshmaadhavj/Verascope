@@ -5,7 +5,7 @@ import subprocess
 import time
 import uuid
 from typing import Any, Dict, Optional
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
 
 router = APIRouter(prefix="/verify-session", tags=["VerifySession"])
@@ -13,6 +13,34 @@ router = APIRouter(prefix="/verify-session", tags=["VerifySession"])
 # In-memory session store. Single-process runtime, lost on restart.
 SESSIONS: Dict[str, Dict[str, Any]] = {}
 TTL_SECONDS = 600
+
+
+def _get_client_ip(request: Request) -> str:
+    forwarded = request.headers.get("x-forwarded-for")
+    if forwarded:
+        return forwarded.split(",")[0].strip()
+    if request.client:
+        return request.client.host
+    return "unknown"
+
+
+def _record_ip(sess: dict, ip: str, event: str, device_fp: Optional[Dict[str, Any]] = None) -> None:
+    """Record an IP access event and detect IP changes within a session."""
+    history = sess.setdefault("ip_history", [])
+    entry = {"ip": ip, "ts": time.time(), "event": event}
+    if device_fp:
+        entry["device_id"] = device_fp.get("deviceId", "unknown")
+    history.append(entry)
+
+    created_ip = sess.get("created_ip")
+    if created_ip and ip != created_ip and not sess.get("ip_alert"):
+        sess["ip_alert"] = {
+            "type": "ip_changed",
+            "original_ip": created_ip,
+            "new_ip": ip,
+            "detected_at": time.time(),
+            "event": event,
+        }
 
 # Stage progression for the combined face+age flow:
 #   pending_face → face_capturing → face_processing → face_passed
@@ -48,31 +76,36 @@ class SubmitRequest(BaseModel):
     proof: Any
     publicSignals: Any
     vc: Optional[str] = None
+    deviceFingerprint: Optional[Dict[str, Any]] = None
 
 
 class RejectRequest(BaseModel):
     sessionId: str
     reason: str
     code: str  # "underage" | "no_credential" | "user_cancelled" | "error"
+    deviceFingerprint: Optional[Dict[str, Any]] = None
 
 
 class StageRequest(BaseModel):
     sessionId: str
     stage: str
     meta: Optional[Dict[str, Any]] = None
+    deviceFingerprint: Optional[Dict[str, Any]] = None
 
 
 class FacePassedRequest(BaseModel):
     sessionId: str
     scores: Optional[Dict[str, float]] = None
+    deviceFingerprint: Optional[Dict[str, Any]] = None
 
 
 @router.post("/create", response_model=CreateResponse)
-def create_session(req: CreateRequest):
+def create_session(req: CreateRequest, request: Request):
     _gc()
     flow = req.flow if req.flow in INITIAL_STAGE else "age_only"
     sid = uuid.uuid4().hex[:16]
     initial_stage = INITIAL_STAGE[flow]
+    ip = _get_client_ip(request)
     SESSIONS[sid] = {
         "created_at": time.time(),
         "verifier": req.verifier,
@@ -82,16 +115,21 @@ def create_session(req: CreateRequest):
         "status": "pending",
         "result": None,
         "meta": {},
+        "created_ip": ip,
+        "ip_history": [{"ip": ip, "ts": time.time(), "event": "session_created"}],
+        "ip_alert": None,
     }
     return CreateResponse(sessionId=sid, flow=flow, stage=initial_stage)
 
 
 @router.post("/stage")
-def set_stage(req: StageRequest):
+def set_stage(req: StageRequest, request: Request):
     _gc()
     sess = SESSIONS.get(req.sessionId)
     if not sess:
         raise HTTPException(status_code=404, detail="session not found")
+    ip = _get_client_ip(request)
+    _record_ip(sess, ip, f"stage:{req.stage}", req.deviceFingerprint)
     sess["stage"] = req.stage
     if req.meta:
         sess.setdefault("meta", {}).update(req.meta)
@@ -99,23 +137,28 @@ def set_stage(req: StageRequest):
 
 
 @router.post("/face-passed")
-def face_passed(req: FacePassedRequest):
+def face_passed(req: FacePassedRequest, request: Request):
     """Mobile reports liveness analysis succeeded. Verifier sees only a 'Face Verified' bit —
     no scores, no flags, no explanation. Scores stay on the device."""
     _gc()
     sess = SESSIONS.get(req.sessionId)
     if not sess:
         raise HTTPException(status_code=404, detail="session not found")
+    ip = _get_client_ip(request)
+    _record_ip(sess, ip, "face_passed", req.deviceFingerprint)
     sess["stage"] = "face_passed"
     return {"ok": True}
 
 
 @router.post("/submit")
-def submit_proof(req: SubmitRequest):
+def submit_proof(req: SubmitRequest, request: Request):
     _gc()
     sess = SESSIONS.get(req.sessionId)
     if not sess:
         raise HTTPException(status_code=404, detail="session not found or expired")
+
+    ip = _get_client_ip(request)
+    _record_ip(sess, ip, "submit_proof", req.deviceFingerprint)
 
     # Simplified validation step: validate proof shape and trust the structure.
     # Real implementation would call snarkjs verify with verification_key.json.
@@ -174,11 +217,14 @@ GENERIC_REASONS = {
 
 
 @router.post("/reject")
-def reject_session(req: RejectRequest):
+def reject_session(req: RejectRequest, request: Request):
     _gc()
     sess = SESSIONS.get(req.sessionId)
     if not sess:
         raise HTTPException(status_code=404, detail="session not found or expired")
+
+    ip = _get_client_ip(request)
+    _record_ip(sess, ip, "reject", req.deviceFingerprint)
     sess["status"] = "failed"
     sess["stage"] = "failed"
     # Strip any leaky details from the user-supplied reason (e.g. "Computed age 6 < 18").
@@ -205,4 +251,6 @@ def status(session_id: str):
         "stage": sess.get("stage", "pending_age"),
         "result": sess["result"],
         "meta": sess.get("meta", {}),
+        "ip_alert": sess.get("ip_alert"),
+        "ip_count": len(sess.get("ip_history", [])),
     }

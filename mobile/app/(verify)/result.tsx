@@ -30,6 +30,8 @@ export default function ResultScreen() {
     (Array.isArray(faceSimilarityParam) ? faceSimilarityParam[0] : faceSimilarityParam) || '0',
   );
 
+  const selfieUri = (Array.isArray(params.selfieUri) ? params.selfieUri[0] : params.selfieUri) || '';
+
   const verifierHost = (() => {
     try { return new URL(verifierUrl).host; } catch { return 'verifier'; }
   })();
@@ -48,16 +50,27 @@ export default function ResultScreen() {
   const handleIssueDigilockerCredential = async () => {
     setIsIssuing(true);
     try {
-      const result = await api.issueFromDigilocker({
-        aadhaar_number: digilockerAadhaar,
-        otp: digilockerOtp,
-      });
+      let result;
+      if (selfieUri) {
+        // Server-side face verification + VC issuance
+        result = await api.verifyAndIssueFromDigilocker({
+          centerUri: selfieUri,
+          aadhaar_number: digilockerAadhaar,
+          otp: digilockerOtp,
+        });
+      } else {
+        // Fallback: no selfie available, use old endpoint (should not happen in normal flow)
+        result = await api.issueFromDigilocker({
+          aadhaar_number: digilockerAadhaar,
+          otp: digilockerOtp,
+        });
+      }
       await saveVC(result.credential);
-      Alert.alert('Success', 'Liveness verified & credential issued from DigiLocker!');
+      Alert.alert('Success', 'Identity verified & credential issued from DigiLocker!');
       router.replace('/(wallet)/vault');
     } catch (error: any) {
       console.error('Error issuing DigiLocker credential:', error);
-      Alert.alert('Error', 'Liveness passed but failed to issue credential: ' + String(error?.message ?? error));
+      Alert.alert('Error', 'Failed to issue credential: ' + String(error?.message ?? error));
     } finally {
       setIsIssuing(false);
     }

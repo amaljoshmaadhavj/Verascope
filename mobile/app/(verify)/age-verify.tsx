@@ -14,6 +14,7 @@ import { listVCs, getVCClaims, isVCExpired, StoredVC } from '../../lib/vc';
 import ZKProofWebview, { ZKInput, ZKProof } from '../../lib/zkWebview';
 import { api } from '../../lib/api';
 import { DigiLockerFlow } from '../../components/DigiLockerFlow';
+import { getDeviceFingerprint, generateFingerprintHash } from '../../lib/deviceFp';
 
 type Stage =
   | 'loading_credential'
@@ -133,6 +134,7 @@ export default function AgeVerifyScreen() {
   const [vcClaims, setVcClaims] = useState<any | null>(null);
   const [proofPreview, setProofPreview] = useState<string>('');
   const [elapsedMs, setElapsedMs] = useState(0);
+  const [deviceHash, setDeviceHash] = useState<string>('');
   const startedRef = useRef<number>(Date.now());
   const rejectedRef = useRef(false);
 
@@ -183,6 +185,10 @@ export default function AgeVerifyScreen() {
         setErrorMsg('QR is missing session or verifier parameters.');
         return;
       }
+      try {
+        const fp = await getDeviceFingerprint();
+        setDeviceHash(generateFingerprintHash(fp));
+      } catch {}
       try {
         const vcs = await listVCs();
         const picked = pickAgeVC(vcs);
@@ -395,6 +401,7 @@ export default function AgeVerifyScreen() {
           <Detail label="Circuit" value="age_check.circom" />
           <Detail label="Rule checked" value="current_year − birth_year ≥ 18" />
           {vcClaims?.dob && <Detail label="Private witness" value="(your DOB, hidden)" />}
+          {!!deviceHash && <Detail label="Device fingerprint" value={deviceHash} mono />}
           {!!proofPreview && <Detail label="Proof object" value={proofPreview} mono />}
           {elapsedMs > 0 && stage !== 'success' && stage !== 'failed' && (
             <Detail label="Elapsed" value={`${(elapsedMs / 1000).toFixed(1)}s`} />

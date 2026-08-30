@@ -1,27 +1,109 @@
 import asyncio
+import json
+import time
 
-# Mocking the other layers for now as they might be implemented in Phase 2 or separately
-async def run_silent_face(frames: list[bytes]) -> float:
-    # Placeholder for minivision-ai/Silent-Face-Anti-Spoofing
-    return 0.95
+from app.liveness.spoof_detector import analyze_frame as opencv_spoof_analyze
 
-async def run_deepfake_hf(frames: list[bytes]) -> float:
-    # Placeholder for prithivMLmods/deepfake-detector-model-v1
-    return 0.90
 
-async def gemini_analyze_frames(frames: list[bytes], mime: str = "image/jpeg") -> dict:
+def _build_local_analysis_hint(spoof: dict) -> str:
+    """Build a prompt hint from OpenCV local analysis results."""
+    if not spoof or spoof.get("error"):
+        return ""
+
+    lines = ["[LOCAL ANALYSIS — OpenCV texture/depth pre-check]"]
+    lines.append(f"moiré detected: {spoof.get('moire_detected', False)}")
+    lines.append(f"edge regularity (printed-photo proxy): {spoof.get('edge_regularity', 0):.2f}")
+    lines.append(f"texture uniformity (mask/screen proxy): {spoof.get('texture_uniformity', 0):.2f}")
+    lines.append(f"color anomaly (screen glow proxy): {spoof.get('color_anomaly', 0):.2f}")
+    lines.append(f"depth consistency (flat-image proxy): {spoof.get('depth_consistency', 0):.2f}")
+    lines.append(f"combined local spoof score: {spoof.get('local_spoof_score', 0):.2f}")
+    lines.append(f"local attack classification: {spoof.get('attack_type', 'none')}")
+    lines.append(
+        "Use these hints to corroborate your own analysis. "
+        "If local score > 0.5, look harder for the corresponding attack type. "
+        "If local score < 0.2 and you also find no spoof, increase confidence."
+    )
+    return "\n".join(lines)
+
+
+def _combine_scores(gemini_scores: dict, spoof: dict) -> dict:
+    """
+    Combine Gemini vision scores with OpenCV local analysis scores.
+
+    Returns updated scores, flags, and attack_type.
+    """
+    auth_score = gemini_scores.get("authenticity_score", 0)
+    live_score = gemini_scores.get("liveness_score", 0)
+    gemini_attack = gemini_scores.get("attack_type", "none")
+    flags = list(gemini_scores.get("flags", []) or [])
+
+    local_spoof = spoof.get("local_spoof_score", 0) if spoof else 0
+    local_attack = spoof.get("attack_type", "none") if spoof else "none"
+
+    # Dissent penalty: OpenCV says spoof but Gemini says real
+    penalty = 0.0
+    if local_spoof > 0.5 and auth_score >= 70:
+        penalty = local_spoof * 0.15  # up to 15% reduction
+    if local_spoof > 0.7 and live_score >= 70:
+        penalty += local_spoof * 0.10  # up to 10% more
+
+    auth_score = max(0, int(auth_score * (1 - penalty)))
+    live_score = max(0, int(live_score * (1 - penalty)))
+
+    # Boost confidence when both agree it's a spoof
+    if local_spoof > 0.5 and gemini_attack != "none":
+        auth_score = max(0, auth_score - 5)
+        live_score = max(0, live_score - 5)
+
+    # Merge attack type: prefer Gemini's classification, fall back to OpenCV
+    attack_type = gemini_attack if gemini_attack != "none" else local_attack
+
+    # Add OpenCV-specific flags
+    if spoof:
+        if spoof.get("moire_detected"):
+            if "SCREEN_MOIRE" not in flags:
+                flags.append("SCREEN_MOIRE")
+        if spoof.get("edge_regularity", 0) > 0.5:
+            if "PRINTED_PHOTO" not in flags:
+                flags.append("PRINTED_PHOTO")
+        if spoof.get("texture_uniformity", 0) > 0.6:
+            if "MASK_SHEEN" not in flags and "FACE_MASK" not in flags:
+                flags.append("MASK_SHEEN")
+        if spoof.get("color_anomaly", 0) > 0.5:
+            if "SCREEN_REPLAY" not in flags:
+                flags.append("SCREEN_REPLAY")
+        if spoof.get("depth_consistency", 0) < 0.25:
+            if "FLAT_LIGHTING" not in flags:
+                flags.append("FLAT_LIGHTING")
+
+    return {
+        "authenticity_score": auth_score,
+        "liveness_score": live_score,
+        "attack_type": attack_type,
+        "flags": flags,
+        "penalty_applied": round(penalty, 3),
+    }
+
+
+async def gemini_analyze_frames(
+    frames: list[bytes],
+    mime: str = "image/jpeg",
+    local_analysis: dict | None = None,
+) -> dict:
     from app.liveness.gemini_layer import LIVENESS_PROMPT
     from google.genai import types as genai_types
     from app.utils.gemini import generate_with_fallback
-    import json
+
+    hint = _build_local_analysis_hint(local_analysis)
+    prompt_text = LIVENESS_PROMPT.replace("{local_analysis_hint}", hint)
 
     parts = [genai_types.Part.from_bytes(data=f, mime_type=mime) for f in frames]
-    text_part  = genai_types.Part.from_text(text=LIVENESS_PROMPT)
+    text_part = genai_types.Part.from_text(text=prompt_text)
 
     response = await generate_with_fallback(
         contents=[genai_types.Content(role="user", parts=[*parts, text_part])],
         config=genai_types.GenerateContentConfig(
-            temperature=0.1,
+            temperature=0.3,
             response_mime_type="application/json",
         ),
     )
@@ -39,12 +121,11 @@ async def gemini_challenge_batch(
     expected_sequence: list[str],
     mime: str = "image/jpeg",
     from_gallery: bool = False,
+    local_analysis: dict | None = None,
 ) -> dict:
     from app.liveness.gemini_layer import CHALLENGE_PROMPT_TEMPLATE, GALLERY_HINT
     from google.genai import types as genai_types
     from app.utils.gemini import generate_with_fallback, GEMINI_FLASH_MODEL
-    import json
-    import time
 
     t_start = time.perf_counter()
 
@@ -59,10 +140,12 @@ async def gemini_challenge_batch(
         frame_list_lines.append(f"- Frame {i}: subject was instructed to turn {expected}")
     frame_list = "\n".join(frame_list_lines)
 
+    hint = _build_local_analysis_hint(local_analysis)
     prompt = CHALLENGE_PROMPT_TEMPLATE.format(
         n=len(all_frames),
         frame_list=frame_list,
         gallery_hint=GALLERY_HINT if from_gallery else "",
+        local_analysis_hint=hint,
     )
     text_part = genai_types.Part.from_text(text=prompt)
 
@@ -109,19 +192,31 @@ async def challenge_liveness_check(
     """
     Liveness with explicit head-pose challenges.
 
-    Single batched Gemini call: sends center + all pose frames with the
-    expected sequence as context. Returns two scores (authenticity, liveness)
-    and per-pose verdicts.
+    Pipeline:
+      1. OpenCV spoof pre-check on center frame (local, no API cost)
+      2. Gemini vision analysis with OpenCV hints
+      3. Combined scoring with dissent penalty
     """
     if len(pose_frames) != len(expected_sequence):
         raise ValueError("pose_frames length must match expected_sequence length")
 
+    # Step 1: OpenCV local analysis on center frame
+    spoof = opencv_spoof_analyze(center_frame)
+    print(f"[spoof] local_spoof_score={spoof.get('local_spoof_score', 0):.3f}  "
+          f"attack_type={spoof.get('attack_type', 'none')}  "
+          f"moire={spoof.get('moire_detected', False)}")
+
+    # Step 2: Gemini analysis with OpenCV hints
     gemini = await gemini_challenge_batch(
-        center_frame, pose_frames, expected_sequence, mime, from_gallery=from_gallery
+        center_frame, pose_frames, expected_sequence, mime,
+        from_gallery=from_gallery, local_analysis=spoof,
     )
 
-    authenticity_score = gemini.get("authenticity_score", 0) / 100.0
-    liveness_score = gemini.get("liveness_score", 0) / 100.0
+    # Step 3: Combine scores
+    combined = _combine_scores(gemini, spoof)
+
+    authenticity_score = combined["authenticity_score"] / 100.0
+    liveness_score = combined["liveness_score"] / 100.0
     is_real_face = bool(gemini.get("is_real_face", False))
 
     raw_steps = gemini.get("steps", []) or []
@@ -164,26 +259,44 @@ async def challenge_liveness_check(
             "identity_consistent": bool(gemini.get("identity_consistent", False)),
             "face_present_all_frames": bool(gemini.get("face_present_all_frames", False)),
             "challenge_pass": pose_pass,
+            "attack_type": combined["attack_type"],
+            "spoof_analysis": spoof,
+            "score_penalty": combined["penalty_applied"],
         },
         "challenge": {
             "expected_sequence": expected_sequence,
             "steps": steps,
             "passed": pose_pass,
         },
-        "gemini_flags": gemini.get("flags", []) or [],
+        "gemini_flags": combined["flags"],
         "gemini_explanation": gemini.get("explanation", "") or "",
     }
 
 
 async def fused_liveness_check(frames: list[bytes], mime: str = "image/jpeg") -> dict:
-    # Send all frames to Gemini 2.5 Flash
-    gemini_result = await gemini_analyze_frames(frames, mime)
-    gemini_pass   = gemini_result.get("is_real_face", False) and gemini_result.get("confidence", 0) >= 70
+    """
+    Multi-frame liveness check with OpenCV pre-check.
 
-    silent_face_score = gemini_result.get("liveness_score", 0) / 100.0
-    deepfake_score    = gemini_result.get("deepfake_authenticity_score", 0) / 100.0
+    Pipeline:
+      1. OpenCV spoof pre-check on first frame
+      2. Gemini vision analysis with OpenCV hints
+      3. Combined scoring
+    """
+    # Step 1: OpenCV on first frame
+    spoof = opencv_spoof_analyze(frames[0]) if frames else {}
+    print(f"[spoof] fused local_spoof_score={spoof.get('local_spoof_score', 0):.3f}  "
+          f"attack_type={spoof.get('attack_type', 'none')}")
 
-    # Verification threshold check
+    # Step 2: Gemini analysis with hints
+    gemini_result = await gemini_analyze_frames(frames, mime, local_analysis=spoof)
+
+    # Step 3: Combine scores
+    combined = _combine_scores(gemini_result, spoof)
+
+    silent_face_score = combined["liveness_score"] / 100.0
+    deepfake_score = combined["authenticity_score"] / 100.0
+    gemini_pass = gemini_result.get("is_real_face", False) and gemini_result.get("confidence", 0) >= 70
+
     passed = (
         silent_face_score >= 0.85
         and deepfake_score >= 0.70
@@ -193,15 +306,18 @@ async def fused_liveness_check(frames: list[bytes], mime: str = "image/jpeg") ->
     return {
         "passed": passed,
         "scores": {
-            "liveness":  silent_face_score,
-            "authenticity":  deepfake_score,
-            "confidence":       gemini_result.get("confidence", 0) / 100.0,
+            "liveness": silent_face_score,
+            "authenticity": deepfake_score,
+            "confidence": gemini_result.get("confidence", 0) / 100.0,
         },
         "breakdown": {
             "liveness_score": silent_face_score,
             "authenticity_score": deepfake_score,
-            "confidence_score": gemini_result.get("confidence", 0) / 100.0
+            "confidence_score": gemini_result.get("confidence", 0) / 100.0,
+            "attack_type": combined["attack_type"],
+            "spoof_analysis": spoof,
+            "score_penalty": combined["penalty_applied"],
         },
-        "flags":       gemini_result.get("flags", []),
+        "flags": combined["flags"],
         "explanation": gemini_result.get("explanation", ""),
     }

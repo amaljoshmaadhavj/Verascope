@@ -14,6 +14,7 @@ export default function AnalyzingScreen() {
     isGalleryUsed?: string;
     digilocker_aadhaar?: string;
     digilocker_otp?: string;
+    selfieUri?: string;
   }>();
 
   const sessionId = (params.session as string) ?? '';
@@ -102,6 +103,7 @@ export default function AnalyzingScreen() {
         ...(digilockerOtp ? { digilocker_otp: digilockerOtp } : {}),
         ...(faceMatched !== undefined ? { face_matched: faceMatched.toString() } : {}),
         ...(faceSimilarity !== undefined ? { face_similarity: faceSimilarity.toString() } : {}),
+        ...(centerUri ? { selfieUri: centerUri } : {}),
       },
     });
   };
@@ -195,6 +197,51 @@ export default function AnalyzingScreen() {
     pushStage('face_processing');
     try {
       const result = await api.analyzeLiveness(capturedFrames);
+
+      // Face comparison for DigiLocker flow (legacy path)
+      let faceMatched: boolean | undefined;
+      let faceSimilarity: number | undefined;
+      const firstFrame = capturedFrames[0] || '';
+      if (result.passed && digilockerAadhaar && firstFrame) {
+        pushStage('face_matching');
+        try {
+          const faceResult = await api.compareFaces({
+            centerUri: firstFrame,
+            aadhaar_number: digilockerAadhaar,
+          });
+          faceMatched = faceResult.matched;
+          faceSimilarity = faceResult.similarity;
+          if (!faceMatched) {
+            await finalize(
+              false,
+              result.scores.liveness,
+              result.scores.authenticity,
+              result.breakdown,
+              `Face does not match Aadhaar photo (similarity: ${(faceResult.similarity * 100).toFixed(1)}%, threshold: ${(faceResult.threshold * 100).toFixed(0)}%)`,
+              [...(result.flags || []), 'FACE_MISMATCH'],
+              undefined,
+              false,
+              faceSimilarity,
+            );
+            return;
+          }
+        } catch (faceError) {
+          console.error('Face comparison error (legacy):', faceError);
+          await finalize(
+            false,
+            result.scores.liveness,
+            result.scores.authenticity,
+            result.breakdown,
+            'Face comparison failed. Please try again.',
+            [...(result.flags || []), 'FACE_COMPARE_ERROR'],
+            undefined,
+            false,
+            undefined,
+          );
+          return;
+        }
+      }
+
       await finalize(
         result.passed,
         result.scores.liveness,
@@ -202,6 +249,9 @@ export default function AnalyzingScreen() {
         result.breakdown,
         result.explanation || '',
         result.flags || [],
+        undefined,
+        faceMatched,
+        faceSimilarity,
       );
     } catch (error) {
       console.error('Error analyzing frames:', error);

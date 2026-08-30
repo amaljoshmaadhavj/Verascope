@@ -12,29 +12,37 @@ GALLERY UPLOAD — MANDATORY WATERMARK CHECK: These frames were uploaded from th
 LIVENESS_PROMPT = """
 You are a biometric security AI analyzing face images for a KYC liveness check.
 
-Determine if this is a live person or a spoof/deepfake.
-- Look for deepfake artifacts (unnatural lighting, glitching edges, weird blinking).
+Determine if this is a live person or a spoof/deepfake. Classify the specific attack type.
 
 Return ONLY valid JSON in this exact format. Score strictly based on the ACTUAL image content — do NOT copy these example numbers:
-{
+{local_analysis_hint}
+{{
   "is_real_face": true,
   "confidence": <0-100>,
   "liveness_score": <0-100>,
   "deepfake_authenticity_score": <0-100>,
+  "attack_type": "<none|2d_screen_replay|2d_printed_photo|3d_mask|3d_ai_generated>",
   "flags": [],
-  "explanation": "Explain why it is or isn't a deepfake."
-}
+  "explanation": "Explain why it is or isn't a deepfake, and what specific attack type if any."
+}}
 
 Rules:
-- CRITICAL: Scores MUST vary based on actual image analysis. Do NOT return the same scores for every request. A real person's scores depend on lighting, movement, and camera quality.
+- CRITICAL: Scores MUST vary based on actual image analysis. Do NOT return the same scores for every request.
 - is_real_face: true if the face appears to be a live human, false if synthetic/spoofed/printed
 - confidence: 0-100, your overall certainty
-- liveness_score: 0-100, how much live natural behavior is shown vs a static image (higher means more live)
-- deepfake_authenticity_score: 0-100, how likely it is NOT a deepfake (100 = definitely authentic/real, 0 = definitely deepfake)
-- flags: list any concerns from ["PRINTED_PHOTO", "SCREEN_REPLAY", "DEEPFAKE_ARTIFACTS",
-          "FACE_MASK", "LOW_QUALITY", "POOR_LIGHTING", "NO_FACE_DETECTED", "STATIC_FRAMES"]
-- explanation: Detailed reasoning why it is considered real or deepfake.
-- If no face is detected, set is_real_face: false and add "NO_FACE_DETECTED" to flags.
+- liveness_score: 0-100, how much live natural behavior is shown vs a static image
+- deepfake_authenticity_score: 0-100, how likely it is NOT a deepfake (100 = definitely authentic, 0 = definitely deepfake)
+- attack_type classification:
+  - "none": live person, no spoof detected
+  - "2d_screen_replay": someone holding a phone/tablet/laptop showing the face. Look for: screen bezel edges, blue-light glow on surrounding surfaces, moiré pixel patterns, screen reflection in eyes/glasses, flat lighting from display
+  - "2d_printed_photo": printed photo held to camera. Look for: paper edges, unnatural flatness, fold lines/creases, uniform print texture, no depth variation
+  - "3d_mask": silicone/rubber/paper mask worn on face. Look for: mask seams around hairline/jawline/ears, plastic/silicone sheen, lack of micro-expressions, uniform skin pores, visible molding lines, unnatural specular highlights
+  - "3d_ai_generated": AI-generated or deepfake face. Look for: asymmetric ears, teeth irregularities, hair strand inconsistency, background blending artifacts, inconsistent eye reflections
+- flags: subset of ["PRINTED_PHOTO", "SCREEN_REPLAY", "SCREEN_MOIRE", "SCREEN_BEZEL",
+  "DEEPFAKE_ARTIFACTS", "AI_GENERATED", "AI_TEETH", "AI_HAIR",
+  "MASK_SEAM", "MASK_SHEEN", "FACE_MASK", "FLAT_LIGHTING",
+  "LOW_QUALITY", "POOR_LIGHTING", "NO_FACE_DETECTED", "STATIC_FRAMES"]
+- If no face detected: is_real_face false, add "NO_FACE_DETECTED"
 """
 
 CHALLENGE_PROMPT_TEMPLATE = """
@@ -44,11 +52,19 @@ You will receive {n} selfie frames from the front camera (mirrored). They are pr
 
 {frame_list}
 {gallery_hint}
-Your job is to produce TWO scores plus per-pose verdicts.
+{local_analysis_hint}
+Your job is to produce TWO scores, an attack classification, plus per-pose verdicts.
 
-1) authenticity_score (0-100): how authentic the images look — high means they appear to be a real person photographed live; low means likely a deepfake, AI-generated face, printed photo, screen replay, mask, or other spoof. Look for deepfake artifacts, unnatural lighting, glitching edges, frozen/static skin texture, paper/screen reflections, identical pixels reused across frames, etc.
+1) authenticity_score (0-100): how authentic the images look — high means they appear to be a real person photographed live; low means likely a deepfake, AI-generated face, printed photo, screen replay, mask, or other spoof.
 
-2) liveness_score (0-100): how live the subject is — combining head-pose challenge correctness AND signs of a live human (small natural movements, consistent identity across frames, plausible lighting changes when the head turns). Penalize when the subject did not actually turn their head as instructed, or when all frames look identical (replay).
+2) liveness_score (0-100): how live the subject is — combining head-pose challenge correctness AND signs of a live human (small natural movements, consistent identity across frames, plausible lighting changes when the head turns).
+
+3) attack_type: classify the specific attack if detected:
+  - "none": live person, no spoof
+  - "2d_screen_replay": phone/laptop screen showing the face. Look for: screen bezel, blue-light glow, moiré pixel patterns, screen reflection in eyes/glasses, flat uniform lighting from display
+  - "2d_printed_photo": printed photo held to camera. Look for: paper edges, fold creases, uniform print texture, no depth variation, flat lighting
+  - "3d_mask": silicone/rubber/paper mask. Look for: mask seams at hairline/jawline/ears, plastic sheen, lack of micro-expressions, uniform pores, molding lines, unnatural specular highlights
+  - "3d_ai_generated": AI-generated or deepfake. Look for: asymmetric ears, teeth irregularities, hair strand issues, background blending artifacts, inconsistent eye reflections
 
 Head-pose reference (SUBJECT's perspective — ignore the mirror flip, report what the subject intended):
 - LEFT: yaw_deg negative, |yaw_deg| >= 18
@@ -64,6 +80,7 @@ Return ONLY valid JSON in this exact shape (no markdown, no commentary). Score s
   "is_real_face": true,
   "authenticity_score": <0-100 based on real analysis>,
   "liveness_score": <0-100 based on real analysis>,
+  "attack_type": "<none|2d_screen_replay|2d_printed_photo|3d_mask|3d_ai_generated>",
   "identity_consistent": true,
   "face_present_all_frames": true,
   "steps": [
@@ -79,20 +96,22 @@ Return ONLY valid JSON in this exact shape (no markdown, no commentary). Score s
     }}
   ],
   "flags": [],
-  "explanation": "One paragraph explaining the verdict."
+  "explanation": "One paragraph explaining the verdict and attack type if any."
 }}
 
 Rules:
-- CRITICAL: Scores MUST vary based on actual image analysis. Do NOT return the same scores for every request. A real person's scores depend on lighting, movement, and camera quality.
+- CRITICAL: Scores MUST vary based on actual image analysis. Do NOT return the same scores for every request.
 - authenticity_score, liveness_score, confidence: 0-100 integers.
 - yaw_deg, pitch_deg: -90..+90 integers.
 - steps must contain one object per non-center frame, in the same order as listed above. Do NOT include the center frame in steps.
 - frame_index is 1-based, matching the list above (frame 0 is center, frame 1+ are pose frames).
 - identity_consistent: true if the same person appears across all frames.
 - face_present_all_frames: true if a clear human face is visible in every frame.
-- flags: subset of ["PRINTED_PHOTO", "SCREEN_REPLAY", "DEEPFAKE_ARTIFACTS", "AI_GENERATED",
-  "AI_WATERMARK", "GALLERY_UPLOAD", "FACE_MASK", "LOW_QUALITY", "POOR_LIGHTING",
-  "NO_FACE_DETECTED", "STATIC_FRAMES", "IDENTITY_MISMATCH", "POSE_NOT_PERFORMED"].
+- flags: subset of ["PRINTED_PHOTO", "SCREEN_REPLAY", "SCREEN_MOIRE", "SCREEN_BEZEL",
+  "DEEPFAKE_ARTIFACTS", "AI_GENERATED", "AI_TEETH", "AI_HAIR",
+  "MASK_SEAM", "MASK_SHEEN", "FACE_MASK", "FLAT_LIGHTING",
+  "LOW_QUALITY", "POOR_LIGHTING", "NO_FACE_DETECTED", "STATIC_FRAMES",
+  "IDENTITY_MISMATCH", "POSE_NOT_PERFORMED", "AI_WATERMARK", "GALLERY_UPLOAD"]
 - If a face is missing in any frame: is_real_face false, add "NO_FACE_DETECTED", set face_present_all_frames false, scores low.
 - If frames look identical or static: add "STATIC_FRAMES" and lower liveness_score.
 - If the same person is not consistent across frames: add "IDENTITY_MISMATCH".
@@ -111,7 +130,8 @@ async def gemini_liveness(
         raise HTTPException(status_code=400, detail="Image must be under 20 MB.")
 
     parts = [genai_types.Part.from_bytes(data=raw, mime_type=file.content_type)]
-    text_part  = genai_types.Part.from_text(text=LIVENESS_PROMPT)
+    prompt_text = LIVENESS_PROMPT.replace("{local_analysis_hint}", "")
+    text_part = genai_types.Part.from_text(text=prompt_text)
 
     try:
         response = await generate_with_fallback(

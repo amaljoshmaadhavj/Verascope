@@ -1,5 +1,6 @@
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
+import { getDeviceFingerprint, DeviceFingerprint } from './deviceFp';
 
 const getBaseUrl = () => {
   if (process.env.EXPO_PUBLIC_API_URL) {
@@ -273,6 +274,40 @@ class ApiClient {
     });
   }
 
+  async verifyAndIssueFromDigilocker(args: {
+    centerUri: string;
+    aadhaar_number: string;
+    otp: string;
+    user_did?: string;
+  }): Promise<{
+    status: string;
+    issuer_did: string;
+    credential: string;
+    decoded_payload: any;
+  }> {
+    const formData = new FormData();
+    formData.append('center', {
+      uri: args.centerUri,
+      type: 'image/jpeg',
+      name: 'center.jpg',
+    } as any);
+    formData.append('aadhaar_number', args.aadhaar_number);
+    formData.append('otp', args.otp);
+    formData.append('user_did', args.user_did ?? 'did:key:zMockUserKey12345');
+    const url = `${API_BASE_URL}/digilocker/verify-and-issue`;
+    console.log('[API] POST', url, '(server-side face + issue)');
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'ngrok-skip-browser-warning': 'true' },
+      body: formData,
+    });
+    if (!res.ok) {
+      const text = await res.text();
+      throw new Error(`verify-and-issue failed: ${res.status} ${text}`);
+    }
+    return res.json();
+  }
+
   async compareFaces(args: {
     centerUri: string;
     aadhaar_number: string;
@@ -307,6 +342,8 @@ class ApiClient {
   }): Promise<{ ok: boolean; passed?: boolean; reason?: string }> {
     const url = `${args.verifierUrl.replace(/\/$/, '')}/verify-session/submit`;
     console.log('[API] POST', url);
+    let deviceFingerprint: DeviceFingerprint | undefined;
+    try { deviceFingerprint = await getDeviceFingerprint(); } catch {}
     const res = await fetch(url, {
       method: 'POST',
       headers: {
@@ -318,6 +355,7 @@ class ApiClient {
         proof: args.proof,
         publicSignals: args.publicSignals,
         vc: args.vc,
+        deviceFingerprint,
       }),
     });
     if (!res.ok) throw new Error(`submit failed: ${res.status}`);
@@ -331,6 +369,8 @@ class ApiClient {
     meta?: Record<string, any>;
   }): Promise<{ ok: boolean; stage: string }> {
     const url = `${args.verifierUrl.replace(/\/$/, '')}/verify-session/stage`;
+    let deviceFingerprint: DeviceFingerprint | undefined;
+    try { deviceFingerprint = await getDeviceFingerprint(); } catch {}
     const res = await fetch(url, {
       method: 'POST',
       headers: {
@@ -341,6 +381,7 @@ class ApiClient {
         sessionId: args.sessionId,
         stage: args.stage,
         meta: args.meta,
+        deviceFingerprint,
       }),
     });
     if (!res.ok) throw new Error(`stage failed: ${res.status}`);
@@ -352,13 +393,15 @@ class ApiClient {
     sessionId: string;
   }): Promise<{ ok: boolean }> {
     const url = `${args.verifierUrl.replace(/\/$/, '')}/verify-session/face-passed`;
+    let deviceFingerprint: DeviceFingerprint | undefined;
+    try { deviceFingerprint = await getDeviceFingerprint(); } catch {}
     const res = await fetch(url, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         'ngrok-skip-browser-warning': 'true',
       },
-      body: JSON.stringify({ sessionId: args.sessionId }),
+      body: JSON.stringify({ sessionId: args.sessionId, deviceFingerprint }),
     });
     if (!res.ok) throw new Error(`face-passed failed: ${res.status}`);
     return res.json() as Promise<{ ok: boolean }>;
@@ -372,6 +415,8 @@ class ApiClient {
   }): Promise<{ ok: boolean }> {
     const url = `${args.verifierUrl.replace(/\/$/, '')}/verify-session/reject`;
     console.log('[API] POST', url, args.code);
+    let deviceFingerprint: DeviceFingerprint | undefined;
+    try { deviceFingerprint = await getDeviceFingerprint(); } catch {}
     const res = await fetch(url, {
       method: 'POST',
       headers: {
@@ -382,6 +427,7 @@ class ApiClient {
         sessionId: args.sessionId,
         code: args.code,
         reason: args.reason,
+        deviceFingerprint,
       }),
     });
     if (!res.ok) throw new Error(`reject failed: ${res.status}`);

@@ -98,6 +98,15 @@ export default function VerifyAgePage() {
       const statusStr = data.status;
       const r = data.result || {};
 
+      // Show IP alert if detected
+      if (data.ip_alert && !handledRef.current) {
+        const alert = data.ip_alert;
+        addLog(
+          `IP Alert: Session device changed networks (${alert.original_ip} → ${alert.new_ip})`,
+          "error"
+        );
+      }
+
       if (statusStr === "verified") {
         handledRef.current = true;
         setStatus("verified");

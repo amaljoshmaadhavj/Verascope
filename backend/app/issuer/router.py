@@ -1,10 +1,11 @@
+import os
 import base58
 import jwt
 import uuid
 import time
 from datetime import date
 from typing import Optional
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, UploadFile, File, Form
 from pydantic import BaseModel, field_validator
 from cryptography.hazmat.primitives.asymmetric import ed25519
 from cryptography.hazmat.primitives import serialization
@@ -75,6 +76,77 @@ async def issue_from_digilocker(req: DigiLockerIssuanceRequest):
         user_did=req.user_did,
         name=user_data["name"],
         dob=user_data["dob"]
+    )
+    return await issue_verifiable_credential(issuance_req)
+
+
+_AADHAAR_PHOTOS_DIR = os.path.join(
+    os.path.dirname(os.path.dirname(__file__)), "issuer", "aadhaar_photos"
+)
+
+
+@router.post("/digilocker/verify-and-issue")
+async def verify_face_and_issue_vc(
+    center: UploadFile = File(...),
+    aadhaar_number: str = Form(...),
+    otp: str = Form(...),
+    user_did: str = Form(default="did:key:zMockUserKey12345"),
+):
+    """
+    Server-side face verification + VC issuance.
+    Receives the selfie + Aadhaar number + OTP.
+    Compares selfie against stored Aadhaar photo.
+    Issues VC only if face matches.
+    """
+    from ..face.compare import compare_faces
+
+    # 1. Verify OTP
+    if otp != "123456":
+        raise HTTPException(status_code=400, detail="Invalid OTP")
+
+    # 2. Look up Aadhaar in mock DB
+    clean_aadhaar = aadhaar_number.replace(" ", "")
+    user_data = MOCK_DIGILOCKER_DB.get(clean_aadhaar)
+    if not user_data:
+        raise HTTPException(status_code=404, detail="Aadhaar number not found in DigiLocker")
+
+    # 3. Load stored Aadhaar photo
+    photo_filename = user_data.get("aadhaar_photo")
+    if not photo_filename:
+        raise HTTPException(status_code=500, detail="No Aadhaar photo on file")
+    photo_path = os.path.join(_AADHAAR_PHOTOS_DIR, photo_filename)
+    if not os.path.isfile(photo_path):
+        raise HTTPException(status_code=500, detail=f"Aadhaar photo file missing: {photo_filename}")
+    with open(photo_path, "rb") as f:
+        aadhaar_photo_bytes = f.read()
+
+    # 4. Read selfie bytes
+    selfie_bytes = await center.read()
+    if len(selfie_bytes) < 1000:
+        raise HTTPException(status_code=400, detail="Selfie image too small or corrupt")
+
+    # 5. Face comparison — server-side enforcement
+    try:
+        face_result = compare_faces(selfie_bytes, aadhaar_photo_bytes)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Face comparison failed: {str(e)}")
+
+    if not face_result["matched"]:
+        raise HTTPException(
+            status_code=403,
+            detail={
+                "error": "face_mismatch",
+                "message": "Selfie does not match Aadhaar photo",
+                "similarity": face_result["similarity"],
+                "threshold": face_result["threshold"],
+            },
+        )
+
+    # 6. Face matched — issue VC
+    issuance_req = IssuanceRequest(
+        user_did=user_did,
+        name=user_data["name"],
+        dob=user_data["dob"],
     )
     return await issue_verifiable_credential(issuance_req)
 

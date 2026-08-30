@@ -54,11 +54,8 @@ class DigiLockerIssuanceRequest(BaseModel):
 
 # Mock DigiLocker Database
 MOCK_DIGILOCKER_DB = {
-    "111122223333": {"name": "Gautham", "dob": "2006-01-01"},
-    "111122223332": {"name": "Hiruthik", "dob": "2008-01-01"},
-    "111122223331": {"name": "Kishore", "dob": "2012-01-01"},
-    "696288304976": {"name": "Amal", "dob": "2006-03-19"},
-    "777766665555": {"name": "Jonas", "dob": "2010-12-25"},
+    "696288304976": {"name": "Amaljosh Maadhav J", "dob": "2006-03-19", "aadhaar_photo": "amaljosh.jpg"},
+    "520202919056": {"name": "Santhosh Kumar R", "dob": "2006-03-29", "aadhaar_photo": "santhosh.jpg"},
 }
 
 

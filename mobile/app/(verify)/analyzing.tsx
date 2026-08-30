@@ -55,7 +55,17 @@ export default function AnalyzingScreen() {
     }
   };
 
-  const finalize = async (passed: boolean, livenessScore: number, authenticityScore: number, breakdown: any, explanation: string, flags: string[], challenge?: any) => {
+  const finalize = async (
+    passed: boolean,
+    livenessScore: number,
+    authenticityScore: number,
+    breakdown: any,
+    explanation: string,
+    flags: string[],
+    challenge?: any,
+    faceMatched?: boolean,
+    faceSimilarity?: number,
+  ) => {
     if (passed && sessionId && verifierUrl) {
       try {
         await api.markFacePassed({ verifierUrl, sessionId });
@@ -90,6 +100,8 @@ export default function AnalyzingScreen() {
         ...(verifierUrl ? { verifier: verifierUrl } : {}),
         ...(digilockerAadhaar ? { digilocker_aadhaar: digilockerAadhaar } : {}),
         ...(digilockerOtp ? { digilocker_otp: digilockerOtp } : {}),
+        ...(faceMatched !== undefined ? { face_matched: faceMatched.toString() } : {}),
+        ...(faceSimilarity !== undefined ? { face_similarity: faceSimilarity.toString() } : {}),
       },
     });
   };
@@ -106,6 +118,49 @@ export default function AnalyzingScreen() {
         isGalleryUsed,
       );
 
+      // Face comparison for DigiLocker flow
+      let faceMatched: boolean | undefined;
+      let faceSimilarity: number | undefined;
+      if (result.passed && digilockerAadhaar) {
+        pushStage('face_matching');
+        try {
+          const faceResult = await api.compareFaces({
+            centerUri: cUri,
+            aadhaar_number: digilockerAadhaar,
+          });
+          faceMatched = faceResult.matched;
+          faceSimilarity = faceResult.similarity;
+          if (!faceMatched) {
+            await finalize(
+              false,
+              result.scores.liveness,
+              result.scores.authenticity,
+              result.breakdown,
+              `Face does not match Aadhaar photo (similarity: ${(faceResult.similarity * 100).toFixed(1)}%, threshold: ${(faceResult.threshold * 100).toFixed(0)}%)`,
+              [...(result.gemini_flags || []), 'FACE_MISMATCH'],
+              result.challenge,
+              false,
+              faceSimilarity,
+            );
+            return;
+          }
+        } catch (faceError) {
+          console.error('Face comparison error:', faceError);
+          await finalize(
+            false,
+            result.scores.liveness,
+            result.scores.authenticity,
+            result.breakdown,
+            'Face comparison failed. Please try again.',
+            [...(result.gemini_flags || []), 'FACE_COMPARE_ERROR'],
+            result.challenge,
+            false,
+            undefined,
+          );
+          return;
+        }
+      }
+
       await finalize(
         result.passed,
         result.scores.liveness,
@@ -114,6 +169,8 @@ export default function AnalyzingScreen() {
         result.gemini_explanation,
         result.gemini_flags,
         result.challenge,
+        faceMatched,
+        faceSimilarity,
       );
     } catch (error) {
       console.error('Error analyzing challenge:', error);

@@ -4,7 +4,8 @@ import React, { useState, useEffect, useRef } from "react";
 import { ShieldCheck, CheckCircle2, Loader2, ArrowRight, Fingerprint, XCircle, Lock } from "lucide-react";
 import Link from "next/link";
 import { QRCode } from "../../../components/ui/QRCode";
-import { BACKEND_URL } from "../../../lib/api";
+
+const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "http://127.0.0.1:8000";
 
 type VerificationStatus = "init" | "pending" | "verified" | "failed" | "error";
 
@@ -25,7 +26,7 @@ export default function BankXVerifyPage() {
       setSessionId("");
       setErrorMsg("");
 
-      const res = await fetch(`${BACKEND_URL}/verify-session/create`, {
+      const res = await fetch(`/api/verify-session/create`, {
         method: "POST",
         headers: { "Content-Type": "application/json", ...NGROK_HEADERS },
         body: JSON.stringify({ verifier: "bankx", require: "age>=18" }),
@@ -51,7 +52,7 @@ export default function BankXVerifyPage() {
   const pollSession = async () => {
     if (handledRef.current || status !== "pending" || !sessionId) return;
     try {
-      const res = await fetch(`${BACKEND_URL}/verify-session/${sessionId}/status`, {
+      const res = await fetch(`/api/verify-session/${sessionId}/status`, {
         headers: NGROK_HEADERS,
       });
       if (!res.ok) return;

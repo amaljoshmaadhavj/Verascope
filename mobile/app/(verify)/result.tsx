@@ -22,16 +22,28 @@ export default function ResultScreen() {
   const digilockerOtp = (Array.isArray(params.digilocker_otp) ? params.digilocker_otp[0] : params.digilocker_otp) || '';
   const isDigiLockerFlow = !!digilockerAadhaar && !!digilockerOtp;
 
+  const faceMatchedParam = params.face_matched;
+  const faceSimilarityParam = params.face_similarity;
+  const hasFaceMatchResult = faceMatchedParam !== undefined;
+  const faceMatched = faceMatchedParam === 'true';
+  const faceSimilarity = parseFloat(
+    (Array.isArray(faceSimilarityParam) ? faceSimilarityParam[0] : faceSimilarityParam) || '0',
+  );
+
   const verifierHost = (() => {
     try { return new URL(verifierUrl).host; } catch { return 'verifier'; }
   })();
 
-  // Auto-issue DigiLocker VC when liveness passes
+  // Auto-issue DigiLocker VC when liveness passes AND face matches
   useEffect(() => {
     if (passed && isDigiLockerFlow && !isIssuing) {
+      if (hasFaceMatchResult && !faceMatched) {
+        // Face didn't match — don't issue VC, already handled by analyzing screen
+        return;
+      }
       handleIssueDigilockerCredential();
     }
-  }, [passed, isDigiLockerFlow]);
+  }, [passed, isDigiLockerFlow, faceMatched, hasFaceMatchResult]);
 
   const handleIssueDigilockerCredential = async () => {
     setIsIssuing(true);
@@ -92,8 +104,12 @@ export default function ResultScreen() {
         <Text style={styles.subtitle}>
           {passed
             ? inFaceThenAgeFlow
-              ? `Step 1 of 2 complete. ${verifierHost} only learned “face verified.”`
-              : 'Your identity has been verified successfully'
+              ? `Step 1 of 2 complete. ${verifierHost} only learned "face verified."`
+              : isDigiLockerFlow && hasFaceMatchResult && faceMatched
+                ? 'Identity verified and face matched with Aadhaar photo'
+                : isDigiLockerFlow && hasFaceMatchResult && !faceMatched
+                  ? 'Liveness passed but face does not match Aadhaar photo'
+                  : 'Your identity has been verified successfully'
             : 'We could not verify your identity. Please try again.'}
         </Text>
 
@@ -131,6 +147,23 @@ export default function ResultScreen() {
           </View>
         </View>
 
+        {hasFaceMatchResult && (
+          <View style={[styles.scoreCard, { marginTop: 12 }]}>
+            <Text style={styles.scoreLabel}>Face Match (Aadhaar)</Text>
+            <Text style={[styles.scoreValue, { color: faceMatched ? '#00cc66' : '#ff4444' }]}>
+              {faceMatched ? 'Matched' : 'Not Matched'} — {(faceSimilarity * 100).toFixed(1)}%
+            </Text>
+            <View style={styles.progressBar}>
+              <View
+                style={[
+                  styles.progressFill,
+                  { width: `${faceSimilarity * 100}%`, backgroundColor: faceMatched ? '#00cc66' : '#ff4444' },
+                ]}
+              />
+            </View>
+          </View>
+        )}
+
         {passed && inFaceThenAgeFlow && (
           <>
             <TouchableOpacity style={styles.button} onPress={handleVerifyAgeNext}>
@@ -139,7 +172,15 @@ export default function ResultScreen() {
           </>
         )}
 
-        {passed && isDigiLockerFlow && (
+        {passed && isDigiLockerFlow && hasFaceMatchResult && !faceMatched && (
+          <View style={[styles.button, { backgroundColor: '#3a0d0d', borderColor: '#ff4444' }]}>
+            <Text style={[styles.buttonText, { color: '#ff6464' }]}>
+              Face does not match Aadhaar photo
+            </Text>
+          </View>
+        )}
+
+        {passed && isDigiLockerFlow && (!hasFaceMatchResult || faceMatched) && (
           <View style={[styles.button, styles.buttonDisabled]}>
             {isIssuing ? (
               <ActivityIndicator color="#ffffff" />

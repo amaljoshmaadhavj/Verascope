@@ -15,17 +15,18 @@ You are a biometric security AI analyzing face images for a KYC liveness check.
 Determine if this is a live person or a spoof/deepfake.
 - Look for deepfake artifacts (unnatural lighting, glitching edges, weird blinking).
 
-Return ONLY valid JSON in this exact format:
+Return ONLY valid JSON in this exact format. Score strictly based on the ACTUAL image content — do NOT copy these example numbers:
 {
   "is_real_face": true,
-  "confidence": 94,
-  "liveness_score": 90,
-  "deepfake_authenticity_score": 95,
+  "confidence": <0-100>,
+  "liveness_score": <0-100>,
+  "deepfake_authenticity_score": <0-100>,
   "flags": [],
   "explanation": "Explain why it is or isn't a deepfake."
 }
 
 Rules:
+- CRITICAL: Scores MUST vary based on actual image analysis. Do NOT return the same scores for every request. A real person's scores depend on lighting, movement, and camera quality.
 - is_real_face: true if the face appears to be a live human, false if synthetic/spoofed/printed
 - confidence: 0-100, your overall certainty
 - liveness_score: 0-100, how much live natural behavior is shown vs a static image (higher means more live)
@@ -58,11 +59,11 @@ Head-pose reference (SUBJECT's perspective — ignore the mirror flip, report wh
 
 For each non-center frame, decide whether the observed head_direction matches the EXPECTED direction listed above. A step `passed` is true only if face_present is true, head_direction matches expected, and confidence >= 60.
 
-Return ONLY valid JSON in this exact shape (no markdown, no commentary):
+Return ONLY valid JSON in this exact shape (no markdown, no commentary). Score strictly based on the ACTUAL image content — do NOT copy these example numbers:
 {{
   "is_real_face": true,
-  "authenticity_score": 92,
-  "liveness_score": 88,
+  "authenticity_score": <0-100 based on real analysis>,
+  "liveness_score": <0-100 based on real analysis>,
   "identity_consistent": true,
   "face_present_all_frames": true,
   "steps": [
@@ -82,6 +83,7 @@ Return ONLY valid JSON in this exact shape (no markdown, no commentary):
 }}
 
 Rules:
+- CRITICAL: Scores MUST vary based on actual image analysis. Do NOT return the same scores for every request. A real person's scores depend on lighting, movement, and camera quality.
 - authenticity_score, liveness_score, confidence: 0-100 integers.
 - yaw_deg, pitch_deg: -90..+90 integers.
 - steps must contain one object per non-center frame, in the same order as listed above. Do NOT include the center frame in steps.
@@ -115,7 +117,7 @@ async def gemini_liveness(
         response = await generate_with_fallback(
             contents=[genai_types.Content(role="user", parts=[*parts, text_part])],
             config=genai_types.GenerateContentConfig(
-                temperature=0.1,
+                temperature=0.3,
                 response_mime_type="application/json",
             ),
         )

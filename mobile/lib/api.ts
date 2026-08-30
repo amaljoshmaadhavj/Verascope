@@ -273,6 +273,31 @@ class ApiClient {
     });
   }
 
+  async compareFaces(args: {
+    centerUri: string;
+    aadhaar_number: string;
+  }): Promise<{ matched: boolean; similarity: number; threshold: number; distance: number }> {
+    const formData = new FormData();
+    formData.append('center', {
+      uri: args.centerUri,
+      type: 'image/jpeg',
+      name: 'center.jpg',
+    } as any);
+    formData.append('aadhaar_number', args.aadhaar_number);
+    const url = `${API_BASE_URL}/face/compare`;
+    console.log('[API] POST', url);
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'ngrok-skip-browser-warning': 'true' },
+      body: formData,
+    });
+    if (!res.ok) {
+      const text = await res.text();
+      throw new Error(`Face compare failed: ${res.status} ${text}`);
+    }
+    return res.json();
+  }
+
   async submitVerifySession(args: {
     verifierUrl: string;
     sessionId: string;

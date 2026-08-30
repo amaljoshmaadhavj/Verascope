@@ -77,7 +77,7 @@ async def gemini_challenge_batch(
     response = await generate_with_fallback(
         contents=[genai_types.Content(role="user", parts=[*image_parts, text_part])],
         config=genai_types.GenerateContentConfig(
-            temperature=0.1,
+            temperature=0.3,
             response_mime_type="application/json",
         ),
     )

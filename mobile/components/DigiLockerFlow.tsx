@@ -17,6 +17,8 @@ import { saveVC, StoredVC } from '../lib/vc';
 
 type Step = 'intro' | 'aadhaar' | 'otp' | 'consent' | 'issuing';
 
+const VALID_AADHAAR_NUMBERS = ['696288304976', '520202919056'];
+
 interface Props {
   onComplete: (vc: StoredVC) => void;
   onCancel: () => void;
@@ -24,13 +26,18 @@ interface Props {
 
 export function DigiLockerFlow({ onComplete, onCancel }: Props) {
   const [step, setStep] = useState<Step>('intro');
-  const [aadhaar, setAadhaar] = useState('1111 2222 3333');
+  const [aadhaar, setAadhaar] = useState('');
   const [otp, setOtp] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   const handleAadhaarSubmit = () => {
-    if (aadhaar.replace(/\s/g, '').length !== 12) {
+    const digits = aadhaar.replace(/\s/g, '');
+    if (digits.length !== 12) {
       Alert.alert('Invalid Aadhaar', 'Must be exactly 12 digits');
+      return;
+    }
+    if (!VALID_AADHAAR_NUMBERS.includes(digits)) {
+      Alert.alert('Aadhaar Not Found', 'This Aadhaar number is not registered in DigiLocker. Please use a valid Aadhaar number.');
       return;
     }
     setSubmitting(true);
@@ -116,7 +123,6 @@ export function DigiLockerFlow({ onComplete, onCancel }: Props) {
         keyboardType="number-pad"
         maxLength={14}
       />
-      <Text style={styles.digiHint}>Test Users: 111122223333 (Gautham), 111122223332 (Hiruthik), 111122223331 (Kishore), 696288304976 (Amal)</Text>
 
       <TouchableOpacity
         style={[styles.primaryButton, submitting && styles.buttonDisabled]}

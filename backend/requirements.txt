@@ -9,3 +9,5 @@ requests
 google-genai
 PyJWT
 base58
+deepface
+tf-keras

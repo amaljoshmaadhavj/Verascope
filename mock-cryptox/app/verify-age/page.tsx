@@ -15,7 +15,8 @@ import {
   Terminal,
   Lock,
 } from "lucide-react";
-import { BACKEND_URL } from "../../lib/api";
+
+const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "http://127.0.0.1:8000";
 
 type Status = "init" | "pending" | "verified" | "failed" | "error";
 
@@ -59,7 +60,7 @@ export default function VerifyAgePage() {
       setSessionId("");
       setResult(null);
 
-      const res = await fetch(`${BACKEND_URL}/verify-session/create`, {
+      const res = await fetch(`/api/verify-session/create`, {
         method: "POST",
         headers: { "Content-Type": "application/json", ...NGROK_HEADERS },
         body: JSON.stringify({ verifier: "cryptox", require: "age>=18" }),
@@ -89,7 +90,7 @@ export default function VerifyAgePage() {
   const pollSession = async () => {
     if (handledRef.current || status !== "pending" || !sessionId) return;
     try {
-      const res = await fetch(`${BACKEND_URL}/verify-session/${sessionId}/status`, {
+      const res = await fetch(`/api/verify-session/${sessionId}/status`, {
         headers: NGROK_HEADERS,
       });
       if (!res.ok) return;

@@ -7,6 +7,7 @@ from app.liveness.router import router as liveness_router
 from app.issuer.router import router as issuer_router
 from app.anomaly.router import router as anomaly_router
 from app.verify_session.router import router as verify_session_router
+from app.face.router import router as face_router
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -27,6 +28,7 @@ app.include_router(liveness_router)
 app.include_router(issuer_router)
 app.include_router(anomaly_router)
 app.include_router(verify_session_router)
+app.include_router(face_router)
 
 ZK_ASSETS_DIR = os.path.join(os.path.dirname(__file__), "zk_assets")
 if os.path.isdir(ZK_ASSETS_DIR):

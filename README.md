@@ -45,7 +45,7 @@
   - [3. Relying Party Demo (`/mock-cryptox`)](#3-relying-party-demo-mock-cryptox)
   - [4. ZK Circuit Compilation (`/circuits`)](#4-zk-circuit-compilation-circuits)
 - [Privacy & Security Comparison Matrix](#-privacy--security-comparison-matrix)
-- [License & Acknowledgments](#-license--acknowledgments)
+- [Team Members](#-team-members)
 
 ---
 
@@ -424,10 +424,42 @@ snarkjs zkey export verification_key age_check_final.zkey verification_key.json
 
 ---
 
+## 👥 Team Members
+
+<div align="center">
+<table>
+  <tr>
+    <td align="center" width="240px">
+      <a href="https://github.com/amaljoshmaadhavj">
+        <img src="https://github.com/amaljoshmaadhavj.png?size=120" width="100px;" alt="Amaljosh Maadhav J" style="border-radius:50%"/><br />
+        <sub><b>Amaljosh Maadhav J</b></sub>
+      </a>
+      <br />
+      <a href="https://github.com/amaljoshmaadhavj">
+        <img src="https://img.shields.io/badge/GitHub-amaljoshmaadhavj-181717?style=flat-square&logo=github" alt="GitHub" />
+      </a>
+    </td>
+    <td align="center" width="240px">
+      <a href="https://github.com/santhoshr-15">
+        <img src="https://github.com/santhoshr-15.png?size=120" width="100px;" alt="Santhosh Kumar R" style="border-radius:50%"/><br />
+        <sub><b>Santhosh Kumar R</b></sub>
+      </a>
+      <br />
+      <a href="https://github.com/santhoshr-15">
+        <img src="https://img.shields.io/badge/GitHub-santhoshr--15-181717?style=flat-square&logo=github" alt="GitHub" />
+      </a>
+    </td>
+  </tr>
+</table>
+</div>
+
+---
+
 <div align="center">
 
 **Verascope** • *Authenticating humanity without compromising privacy.*
 
-Distributed under the MIT License. Built with ❤️ for next-generation privacy and cryptography.
+Built with ❤️ for next-generation privacy and cryptography.
 
 </div>
+

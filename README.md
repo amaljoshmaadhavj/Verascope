@@ -459,7 +459,7 @@ snarkjs zkey export verification_key age_check_final.zkey verification_key.json
 
 **Verascope** • *Authenticating humanity without compromising privacy.*
 
-Built with ❤️ for next-generation privacy and cryptography.
+ 
 
 </div>
 

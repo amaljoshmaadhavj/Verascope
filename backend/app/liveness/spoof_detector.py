@@ -75,7 +75,7 @@ def _detect_moire(gray: np.ndarray) -> float:
     # Natural faces: high_freq_ratio typically < 0.05
     # Screen captures: high_freq_ratio typically > 0.15
     score = min(1.0, max(0.0, (high_freq_ratio - 0.05) / 0.15))
-    return round(score, 3)
+    return round(float(score), 3)
 
 
 def _detect_edge_regularity(gray: np.ndarray) -> float:
@@ -140,7 +140,7 @@ def _detect_edge_regularity(gray: np.ndarray) -> float:
             line_score += 0.15
 
     score = min(1.0, vertex_score + convexity_score + min(line_score, 0.4))
-    return round(score, 3)
+    return round(float(score), 3)
 
 
 def _detect_color_anomaly(bgr: np.ndarray) -> float:
@@ -181,7 +181,7 @@ def _detect_color_anomaly(bgr: np.ndarray) -> float:
     blue_score = max(0.0, (blue_dominance - 0.3) / 0.3) * 0.2
 
     score = min(1.0, skin_score + saturation_score + brightness_score + blue_score)
-    return round(score, 3)
+    return round(float(score), 3)
 
 
 def _detect_texture_uniformity(gray: np.ndarray) -> float:
@@ -231,7 +231,7 @@ def _detect_texture_uniformity(gray: np.ndarray) -> float:
         uniformity_score += 0.3  # Very flat — suspicious
 
     score = min(1.0, uniformity_score)
-    return round(score, 3)
+    return round(float(score), 3)
 
 
 def _estimate_depth_consistency(gray: np.ndarray) -> float:
@@ -274,7 +274,7 @@ def _estimate_depth_consistency(gray: np.ndarray) -> float:
     else:
         depth_score = max(0.0, (ratio - 0.5) / 0.5) * 0.5
 
-    return round(depth_score, 3)
+    return round(float(depth_score), 3)
 
 
 def analyze_frame(image_bytes: bytes) -> dict:
@@ -317,7 +317,7 @@ def analyze_frame(image_bytes: bytes) -> dict:
         + color_score * 0.15    # Screen glow / color shift
         + (1.0 - depth_score) * 0.15  # Flat = suspicious
     )
-    local_spoof_score = round(min(1.0, max(0.0, local_spoof_score)), 3)
+    local_spoof_score = round(float(min(1.0, max(0.0, local_spoof_score))), 3)
 
     # Classify attack type
     attack_type = "none"
@@ -333,11 +333,11 @@ def analyze_frame(image_bytes: bytes) -> dict:
         attack_type = "unknown"
 
     return {
-        "moire_detected": moire_score > 0.5,
-        "edge_regularity": edge_score,
-        "texture_uniformity": texture_score,
-        "color_anomaly": color_score,
-        "depth_consistency": depth_score,
-        "local_spoof_score": local_spoof_score,
+        "moire_detected": bool(moire_score > 0.5),
+        "edge_regularity": float(edge_score),
+        "texture_uniformity": float(texture_score),
+        "color_anomaly": float(color_score),
+        "depth_consistency": float(depth_score),
+        "local_spoof_score": float(local_spoof_score),
         "attack_type": attack_type,
     }

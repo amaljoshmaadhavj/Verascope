@@ -112,6 +112,8 @@ async def gemini_analyze_frames(
         result = result.split("```")[1]
         if result.startswith("json"):
             result = result[4:]
+    elif not result.startswith("{") and "{" in result and "}" in result:
+        result = result[result.find("{") : result.rfind("}") + 1]
     return json.loads(result)
 
 
@@ -175,6 +177,8 @@ async def gemini_challenge_batch(
         result = result.split("```")[1]
         if result.startswith("json"):
             result = result[4:]
+    elif not result.startswith("{") and "{" in result and "}" in result:
+        result = result[result.find("{") : result.rfind("}") + 1]
     parsed = json.loads(result)
 
     t_end = time.perf_counter()

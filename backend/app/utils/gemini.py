@@ -15,13 +15,10 @@ from PIL import Image
 
 GEMINI_FLASH_MODEL = os.getenv("GEMINI_FLASH_MODEL", "gemini-3.1-flash-lite-preview").strip()
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
-DEFAULT_OPENROUTER_MODEL = "google/gemma-4-26b-a4b-it:free"
-DEFAULT_OPENROUTER_FALLBACKS = (
-    "google/gemma-4-31b-it:free,"
-    "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free,"
-    "openrouter/free"
-)
+DEFAULT_OPENROUTER_MODEL = "openrouter/free"
+DEFAULT_OPENROUTER_FALLBACKS = "google/gemma-4-26b-a4b-it:free,google/gemma-4-31b-it:free"
 OPENROUTER_MAX_IMAGE_DIM = int(os.getenv("OPENROUTER_MAX_IMAGE_DIM", "512"))
+OPENROUTER_TIMEOUT_SECONDS = float(os.getenv("OPENROUTER_TIMEOUT_SECONDS", "20.0"))
 
 # Per-key rate limits
 RPM_LIMIT = int(os.getenv("GEMINI_RPM_LIMIT", "15"))
@@ -239,9 +236,11 @@ async def _call_openrouter(rotator: _BaseKeyRotator, contents, config=None) -> _
     n_keys = len(rotator._states)
     last_error: Exception | None = None
 
-    async with httpx.AsyncClient(timeout=45.0) as client:
+    async with httpx.AsyncClient(timeout=OPENROUTER_TIMEOUT_SECONDS) as client:
         for model in models:
-            for attempt in range(n_keys):
+            is_auto_router = model == "openrouter/free"
+            max_attempts = min(n_keys, 3) if is_auto_router else n_keys
+            for attempt in range(max_attempts):
                 state = await rotator.next_state()
                 if state.disabled:
                     continue
@@ -262,7 +261,9 @@ async def _call_openrouter(rotator: _BaseKeyRotator, contents, config=None) -> _
                         resp = await client.post(OPENROUTER_URL, headers=headers, json=body)
                 except httpx.RequestError as e:
                     last_error = e
-                    print(f"[openrouter] network error ({model}) attempt {attempt + 1}/{n_keys}: {e}")
+                    print(f"[openrouter] network error ({model}) attempt {attempt + 1}/{max_attempts}: {e}")
+                    if not is_auto_router:
+                        break  # pinned model hung/timed out — move straight to next model
                     continue
 
                 if resp.status_code == 200:
@@ -271,19 +272,21 @@ async def _call_openrouter(rotator: _BaseKeyRotator, contents, config=None) -> _
                         print(f"[openrouter] success model={model}")
                         return _TextResponse(text=text)
                     last_error = RuntimeError(f"OpenRouter ({model}) returned empty content")
-                    print(f"[openrouter] empty response ({model}) attempt {attempt + 1}/{n_keys}")
+                    print(f"[openrouter] empty response ({model}) attempt {attempt + 1}/{max_attempts}")
                     continue
 
                 err_msg = f"OpenRouter {resp.status_code} ({model}): {resp.text[:300]}"
                 last_error = RuntimeError(err_msg)
-                print(f"[openrouter] attempt {attempt + 1}/{n_keys} failed: {err_msg}")
+                print(f"[openrouter] attempt {attempt + 1}/{max_attempts} failed: {err_msg}")
                 if resp.status_code in (401, 403):
                     rotator.disable_state(state, "openrouter")
                     continue
                 if resp.status_code in (404, 503):
                     break  # model unavailable or upstream provider outage — switch model immediately
                 if resp.status_code == 429:
-                    await asyncio.sleep(0.6)
+                    if not is_auto_router and "rate-limited upstream" in resp.text:
+                        break  # shared upstream pool saturated — switch model immediately
+                    await asyncio.sleep(0.5)
 
     raise last_error or RuntimeError("All OpenRouter models and API keys failed")
 

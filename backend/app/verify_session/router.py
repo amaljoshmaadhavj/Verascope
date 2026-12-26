@@ -12,7 +12,7 @@ router = APIRouter(prefix="/verify-session", tags=["VerifySession"])
 
 # In-memory session store. Single-process runtime, lost on restart.
 SESSIONS: Dict[str, Dict[str, Any]] = {}
-TTL_SECONDS = 600
+TTL_SECONDS = 1800
 
 
 def _get_client_ip(request: Request) -> str:

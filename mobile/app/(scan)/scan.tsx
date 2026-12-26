@@ -3,6 +3,28 @@ import { View, Text, StyleSheet, TouchableOpacity, Alert, ActivityIndicator } fr
 import { CameraView, useCameraPermissions, BarcodeScanningResult } from 'expo-camera';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
+import { API_BASE_URL } from '../../lib/api';
+
+function resolveReachableVerifier(rawVerifier: string): string {
+  try {
+    const parsed = new URL(rawVerifier);
+    const host = parsed.hostname;
+    const isPrivateOrLocal =
+      host === 'localhost' ||
+      host === '127.0.0.1' ||
+      host.startsWith('10.') ||
+      host.startsWith('192.168.') ||
+      /^172\.(1[6-9]|2\d|3[01])\./.test(host);
+
+    if (isPrivateOrLocal && parsed.protocol === 'http:') {
+      const apiUrl = new URL(API_BASE_URL);
+      if (apiUrl.hostname && apiUrl.hostname !== 'localhost' && apiUrl.hostname !== '127.0.0.1') {
+        return API_BASE_URL;
+      }
+    }
+  } catch {}
+  return rawVerifier;
+}
 
 export default function ScanScreen() {
   const [permission, requestPermission] = useCameraPermissions();
@@ -34,15 +56,16 @@ export default function ScanScreen() {
         const isVerifyAction = url.host === 'verify' || data.startsWith('verascope://verify');
 
         if (isVerifyAction && session && verifier) {
+          const reachableVerifier = resolveReachableVerifier(verifier);
           if (flow === 'face_then_age') {
             router.push({
               pathname: '/(verify)/liveness' as any,
-              params: { session, verifier, flow },
+              params: { session, verifier: reachableVerifier, flow },
             });
           } else {
             router.push({
               pathname: '/(verify)/age-verify' as any,
-              params: { session, verifier },
+              params: { session, verifier: reachableVerifier },
             });
           }
         } else if (session) {

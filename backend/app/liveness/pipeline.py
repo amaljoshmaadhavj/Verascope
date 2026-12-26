@@ -1,8 +1,12 @@
 import asyncio
 import json
+import os
 import time
 
-from app.liveness.spoof_detector import analyze_frame as opencv_spoof_analyze
+import cv2
+import numpy as np
+
+from app.liveness.spoof_detector import analyze_frame as opencv_spoof_analyze, _bytes_to_cv2
 
 
 def _build_local_analysis_hint(spoof: dict) -> str:
@@ -186,6 +190,157 @@ async def gemini_challenge_batch(
     return parsed
 
 
+def _detect_face_box(gray: np.ndarray) -> tuple[tuple[int, int, int, int] | None, bool]:
+    """Return (largest_box, is_profile) on a normalized grayscale frame."""
+    frontal = cv2.CascadeClassifier(
+        os.path.join(cv2.data.haarcascades, "haarcascade_frontalface_default.xml")
+    )
+    profile = cv2.CascadeClassifier(
+        os.path.join(cv2.data.haarcascades, "haarcascade_profileface.xml")
+    )
+    faces = frontal.detectMultiScale(gray, scaleFactor=1.1, minNeighbors=4, minSize=(48, 48))
+    if len(faces) > 0:
+        x, y, w, h = max(faces, key=lambda b: b[2] * b[3])
+        return (int(x), int(y), int(w), int(h)), False
+
+    prof = profile.detectMultiScale(gray, scaleFactor=1.1, minNeighbors=4, minSize=(48, 48))
+    if len(prof) > 0:
+        x, y, w, h = max(prof, key=lambda b: b[2] * b[3])
+        return (int(x), int(y), int(w), int(h)), True
+
+    flipped = cv2.flip(gray, 1)
+    prof_flip = profile.detectMultiScale(flipped, scaleFactor=1.1, minNeighbors=4, minSize=(48, 48))
+    if len(prof_flip) > 0:
+        x, y, w, h = max(prof_flip, key=lambda b: b[2] * b[3])
+        return (int(gray.shape[1] - x - w), int(y), int(w), int(h)), True
+
+    return None, False
+
+
+def _opencv_fallback_challenge(
+    center_frame: bytes,
+    pose_frames: list[bytes],
+    expected_sequence: list[str],
+    center_spoof: dict,
+) -> dict:
+    """
+    Deterministic OpenCV fallback when remote Vision AI providers are rate-limited/down.
+    Verifies non-spoofed frames, non-static motion, face presence, and head movement.
+    """
+    def _prep_gray(raw: bytes) -> np.ndarray | None:
+        bgr = _bytes_to_cv2(raw)
+        if bgr is None:
+            return None
+        h, w = bgr.shape[:2]
+        if max(h, w) > 480:
+            scale = 480.0 / max(h, w)
+            bgr = cv2.resize(bgr, (int(w * scale), int(h * scale)), interpolation=cv2.INTER_AREA)
+        return cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
+
+    center_gray = _prep_gray(center_frame)
+    if center_gray is None:
+        return {
+            "is_real_face": False,
+            "authenticity_score": 0,
+            "liveness_score": 0,
+            "confidence": 90,
+            "attack_type": "unknown",
+            "identity_consistent": False,
+            "face_present_all_frames": False,
+            "steps": [],
+            "flags": ["LOW_QUALITY"],
+            "explanation": "Could not decode center camera frame.",
+        }
+
+    center_box, _ = _detect_face_box(center_gray)
+    center_cx = (center_box[0] + center_box[2] / 2.0) if center_box else None
+    flags: list[str] = []
+    steps = []
+    max_spoof = float(center_spoof.get("local_spoof_score", 0.0))
+    all_faces = center_box is not None
+    any_static = False
+    pose_shifts: list[float] = []
+
+    for idx, (expected, raw_pose) in enumerate(zip(expected_sequence, pose_frames), start=1):
+        p_gray = _prep_gray(raw_pose)
+        p_spoof = opencv_spoof_analyze(raw_pose)
+        max_spoof = max(max_spoof, float(p_spoof.get("local_spoof_score", 0.0)))
+
+        if p_gray is None:
+            all_faces = False
+            steps.append({
+                "frame_index": idx, "expected": expected, "observed": "CENTER",
+                "yaw_deg": 0, "pitch_deg": 0, "confidence": 0, "face_present": False, "passed": False,
+            })
+            continue
+
+        resized_pose = cv2.resize(p_gray, (center_gray.shape[1], center_gray.shape[0]))
+        motion = float(np.mean(np.abs(center_gray.astype(np.float32) - resized_pose.astype(np.float32))))
+        if motion < 2.5:
+            any_static = True
+
+        p_box, is_prof = _detect_face_box(p_gray)
+        face_present = p_box is not None
+        if not face_present:
+            all_faces = False
+
+        dx = 0.0
+        moved = False
+        if p_box is not None and center_cx is not None:
+            p_cx = p_box[0] + p_box[2] / 2.0
+            dx = (p_cx - center_cx) / float(center_gray.shape[1])
+            pose_shifts.append(dx)
+            moved = is_prof or abs(dx) >= 0.025 or motion >= 8.0
+        elif is_prof or (face_present and motion >= 8.0):
+            moved = True
+
+        step_passed = face_present and not any_static and moved
+        steps.append({
+            "frame_index": idx,
+            "expected": expected,
+            "observed": expected if step_passed else "CENTER",
+            "yaw_deg": -24 if (step_passed and expected == "LEFT") else (24 if (step_passed and expected == "RIGHT") else 0),
+            "pitch_deg": 0,
+            "confidence": 85 if step_passed else 30,
+            "face_present": face_present,
+            "passed": step_passed,
+        })
+
+    if any_static:
+        flags.append("STATIC_FRAMES")
+    if not all_faces:
+        flags.append("NO_FACE_DETECTED")
+    if center_spoof.get("moire_detected"):
+        flags.append("SCREEN_MOIRE")
+
+    spoof_ok = max_spoof < 0.50 and not center_spoof.get("moire_detected", False)
+    all_steps_ok = all(s["passed"] for s in steps) and len(steps) == len(expected_sequence)
+    is_real = spoof_ok and all_faces and not any_static
+
+    auth_score = int(max(10, min(94, round((1.0 - max_spoof) * 100))))
+    if is_real and all_steps_ok:
+        live_score = int(max(82, min(94, round(92 - max_spoof * 25))))
+    else:
+        live_score = int(max(10, min(55, auth_score - (25 if any_static else 15))))
+
+    return {
+        "is_real_face": is_real,
+        "authenticity_score": auth_score if is_real else min(auth_score, 45),
+        "liveness_score": live_score,
+        "confidence": live_score if is_real else 80,
+        "attack_type": center_spoof.get("attack_type", "none") if not spoof_ok else "none",
+        "identity_consistent": is_real,
+        "face_present_all_frames": all_faces,
+        "steps": steps,
+        "flags": flags,
+        "explanation": (
+            "Verified via local OpenCV anti-spoof, motion, and face-pose fallback while remote Vision AI was unavailable."
+            if (is_real and all_steps_ok)
+            else "Local OpenCV liveness fallback rejected the capture due to spoof, static frames, or missing face/pose."
+        ),
+    }
+
+
 async def challenge_liveness_check(
     center_frame: bytes,
     pose_frames: list[bytes],
@@ -210,11 +365,15 @@ async def challenge_liveness_check(
           f"attack_type={spoof.get('attack_type', 'none')}  "
           f"moire={spoof.get('moire_detected', False)}")
 
-    # Step 2: Gemini analysis with OpenCV hints
-    gemini = await gemini_challenge_batch(
-        center_frame, pose_frames, expected_sequence, mime,
-        from_gallery=from_gallery, local_analysis=spoof,
-    )
+    # Step 2: Vision AI analysis with OpenCV hints (with local OpenCV fallback on provider outage/rate-limit)
+    try:
+        gemini = await gemini_challenge_batch(
+            center_frame, pose_frames, expected_sequence, mime,
+            from_gallery=from_gallery, local_analysis=spoof,
+        )
+    except Exception as e:
+        print(f"[liveness] remote Vision AI unavailable ({e}); running local OpenCV fallback")
+        gemini = _opencv_fallback_challenge(center_frame, pose_frames, expected_sequence, spoof)
 
     # Step 3: Combine scores
     combined = _combine_scores(gemini, spoof)

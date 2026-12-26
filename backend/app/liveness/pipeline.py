@@ -19,9 +19,9 @@ def _build_local_analysis_hint(spoof: dict) -> str:
     lines.append(f"combined local spoof score: {spoof.get('local_spoof_score', 0):.2f}")
     lines.append(f"local attack classification: {spoof.get('attack_type', 'none')}")
     lines.append(
-        "Use these hints to corroborate your own analysis. "
-        "If local score > 0.5, look harder for the corresponding attack type. "
-        "If local score < 0.2 and you also find no spoof, increase confidence."
+        "Use these hints only as supporting context alongside your own visual analysis. "
+        "If local score >= 0.6, check carefully for the corresponding attack type. "
+        "Otherwise judge independently from the facial cues and head-pose motion."
     )
     return "\n".join(lines)
 
@@ -40,11 +40,11 @@ def _combine_scores(gemini_scores: dict, spoof: dict) -> dict:
     local_spoof = spoof.get("local_spoof_score", 0) if spoof else 0
     local_attack = spoof.get("attack_type", "none") if spoof else "none"
 
-    # Dissent penalty: OpenCV says spoof but Gemini says real
+    # Dissent penalty: strong OpenCV spoof signal disagrees with high Gemini score
     penalty = 0.0
-    if local_spoof > 0.5 and auth_score >= 70:
+    if local_spoof > 0.6 and auth_score >= 70:
         penalty = local_spoof * 0.15  # up to 15% reduction
-    if local_spoof > 0.7 and live_score >= 70:
+    if local_spoof > 0.75 and live_score >= 70:
         penalty += local_spoof * 0.10  # up to 10% more
 
     auth_score = max(0, int(auth_score * (1 - penalty)))
@@ -246,11 +246,19 @@ async def challenge_liveness_check(
         and pose_pass
     )
 
+    raw_conf = gemini.get("confidence")
+    confidence_score = (
+        raw_conf / 100.0
+        if isinstance(raw_conf, (int, float))
+        else round((authenticity_score + liveness_score) / 2.0, 4)
+    )
+
     return {
         "passed": passed,
         "scores": {
             "authenticity": authenticity_score,
             "liveness": liveness_score,
+            "confidence": confidence_score,
         },
         "breakdown": {
             "authenticity_score": authenticity_score,

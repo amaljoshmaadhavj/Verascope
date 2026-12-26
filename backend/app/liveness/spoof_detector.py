@@ -44,37 +44,36 @@ def _detect_moire(gray: np.ndarray) -> float:
     if roi.size == 0:
         return 0.0
 
-    # Resize to power of 2 for efficient FFT
+    # Resize to power of 2 for efficient FFT using anti-aliased area resampling
     size = 256
-    roi_resized = cv2.resize(roi, (size, size))
+    roi_resized = cv2.resize(roi, (size, size), interpolation=cv2.INTER_AREA)
 
     # Apply FFT
     f_transform = np.fft.fft2(roi_resized.astype(np.float32))
     f_shift = np.fft.fftshift(f_transform)
     magnitude = np.log1p(np.abs(f_shift))
 
-    # Mask out DC component (center)
+    # Mask out DC / low-frequency facial structure (center)
     center = size // 2
-    mask_radius = 8
+    mask_radius = 16
     y, x = np.ogrid[:size, :size]
-    dc_mask = (x - center) ** 2 + (y - center) ** 2 > mask_radius**2
-    magnitude_masked = magnitude * dc_mask
+    hf_mask = (x - center) ** 2 + (y - center) ** 2 > mask_radius**2
+    hf_vals = magnitude[hf_mask]
 
-    # Look for strong periodic peaks (moiré signature)
-    # Natural images have smooth frequency decay; moiré has sharp peaks
-    if magnitude_masked.max() == 0:
+    if hf_vals.size == 0 or hf_vals.max() == 0:
         return 0.0
 
-    # Normalize and threshold
-    mag_norm = magnitude_masked / magnitude_masked.max()
+    # Periodic screen moiré creates isolated sharp spectral spikes far above
+    # the smooth high-frequency background, unlike natural facial textures.
+    mean_hf = float(np.mean(hf_vals))
+    std_hf = float(np.std(hf_vals))
+    if std_hf < 1e-6:
+        return 0.0
+    spike_ratio = float(np.mean(hf_vals > mean_hf + 3.2 * std_hf))
 
-    # Count pixels with high frequency energy (above 0.6 threshold)
-    high_freq_ratio = np.mean(mag_norm > 0.6)
-
-    # Strong periodic peaks indicate moiré
-    # Natural faces: high_freq_ratio typically < 0.05
-    # Screen captures: high_freq_ratio typically > 0.15
-    score = min(1.0, max(0.0, (high_freq_ratio - 0.05) / 0.15))
+    # Natural portraits: spike_ratio typically < 0.008
+    # Screen captures with moiré grid: spike_ratio typically > 0.020
+    score = min(1.0, max(0.0, (spike_ratio - 0.008) / 0.022))
     return round(float(score), 3)
 
 
@@ -100,46 +99,27 @@ def _detect_edge_regularity(gray: np.ndarray) -> float:
     if not contours:
         return 0.0
 
-    # Analyze the largest contour (likely the photo border if printed)
+    # Analyze the largest contour only if it looks like a rectangular photo/screen border
     largest = max(contours, key=cv2.contourArea)
     area = cv2.contourArea(largest)
     perimeter = cv2.arcLength(largest, True)
+    frame_area = float(h * w)
 
-    if perimeter == 0:
+    if perimeter == 0 or area < frame_area * 0.12 or area > frame_area * 0.90:
         return 0.0
 
-    # Circularity and convexity analysis
-    circularity = 4 * math.pi * area / (perimeter * perimeter) if perimeter > 0 else 0
     hull = cv2.convexHull(largest)
     hull_area = cv2.contourArea(hull)
     convexity = area / hull_area if hull_area > 0 else 0
 
-    # Approximate the contour to polygons
-    epsilon = 0.02 * perimeter
+    epsilon = 0.03 * perimeter
     approx = cv2.approxPolyDP(largest, epsilon, True)
 
-    # Printed photos tend to have:
-    # - High convexity (convex shape)
-    # - Few vertices (rectangle-like)
-    # - Straight line segments
-    vertex_score = 0.0
-    if len(approx) <= 8:  # Rectangle-ish
-        vertex_score = 0.4
-    elif len(approx) <= 12:
-        vertex_score = 0.2
+    # Printed photos / held screens form convex 4-vertex quadrilaterals
+    if len(approx) != 4 or convexity < 0.85:
+        return 0.0
 
-    convexity_score = max(0.0, (convexity - 0.8) / 0.2) * 0.3
-
-    # Check for straight line segments
-    line_score = 0.0
-    for i in range(len(approx)):
-        p1 = approx[i][0]
-        p2 = approx[(i + 1) % len(approx)][0]
-        dist = np.linalg.norm(p2 - p1)
-        if dist > perimeter * 0.15:  # Long straight segment
-            line_score += 0.15
-
-    score = min(1.0, vertex_score + convexity_score + min(line_score, 0.4))
+    score = min(1.0, 0.5 + max(0.0, (convexity - 0.85) / 0.15) * 0.5)
     return round(float(score), 3)
 
 
@@ -153,32 +133,34 @@ def _detect_color_anomaly(bgr: np.ndarray) -> float:
 
     Returns 0.0 (natural) to 1.0 (suspicious color distribution).
     """
-    hsv = cv2.cvtColor(bgr, cv2.COLOR_BGR2HSV)
+    # Analyze center crop (face region) so background/clothing doesn't skew skin stats
+    fh, fw = bgr.shape[:2]
+    face_roi = bgr[fh // 4 : (3 * fh) // 4, fw // 4 : (3 * fw) // 4]
+    if face_roi.size == 0:
+        face_roi = bgr
+
+    hsv = cv2.cvtColor(face_roi, cv2.COLOR_BGR2HSV)
     h, s, v = cv2.split(hsv)
 
     # Hue distribution analysis
-    # Real skin: hue集中在 0-25 (orange-red range) with natural variance
-    # Screens: hue more spread, often shifted toward blue
-    skin_mask = (h < 25) & (s > 40) & (v > 60)
+    skin_mask = (h < 28) & (s > 25) & (v > 50)
     skin_ratio = np.mean(skin_mask)
 
-    # Low skin ratio suggests the "face" might be a screen or print
-    skin_score = max(0.0, (0.5 - skin_ratio) / 0.3) * 0.3
+    # Low skin ratio suggests the center isn't natural skin
+    skin_score = max(0.0, (0.35 - skin_ratio) / 0.35) * 0.25
 
     # Saturation uniformity
-    # Real skin has varied saturation; screens are more uniform
     s_std = np.std(s[skin_mask]) if np.any(skin_mask) else 0
-    saturation_score = max(0.0, (15 - s_std) / 15) * 0.3
+    saturation_score = max(0.0, (10 - s_std) / 10) * 0.25
 
     # Value (brightness) analysis
-    # Screens often have uniform brightness; real faces have shadows/highlights
     v_std = np.std(v[skin_mask]) if np.any(skin_mask) else 0
-    brightness_score = max(0.0, (20 - v_std) / 20) * 0.2
+    brightness_score = max(0.0, (15 - v_std) / 15) * 0.25
 
     # Blue channel dominance (screen glow)
-    b, g, r = cv2.split(bgr)
+    b, g, r = cv2.split(face_roi)
     blue_dominance = np.mean(b > r) * np.mean(b > g)
-    blue_score = max(0.0, (blue_dominance - 0.3) / 0.3) * 0.2
+    blue_score = max(0.0, (blue_dominance - 0.35) / 0.35) * 0.25
 
     score = min(1.0, skin_score + saturation_score + brightness_score + blue_score)
     return round(float(score), 3)

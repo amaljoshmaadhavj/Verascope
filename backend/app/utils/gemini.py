@@ -1,5 +1,6 @@
 import asyncio
 import base64
+import io
 import os
 import time
 from collections import deque
@@ -9,12 +10,18 @@ import httpx
 from dotenv import load_dotenv
 from google import genai
 from google.genai import errors as genai_errors
+from PIL import Image
 
 
 GEMINI_FLASH_MODEL = os.getenv("GEMINI_FLASH_MODEL", "gemini-3.1-flash-lite-preview").strip()
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
-DEFAULT_OPENROUTER_MODEL = "google/gemma-4-31b-it:free"
-DEFAULT_OPENROUTER_FALLBACKS = "nvidia/nemotron-3.5-super-vl:free,openrouter/free"
+DEFAULT_OPENROUTER_MODEL = "google/gemma-4-26b-a4b-it:free"
+DEFAULT_OPENROUTER_FALLBACKS = (
+    "google/gemma-4-31b-it:free,"
+    "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free,"
+    "openrouter/free"
+)
+OPENROUTER_MAX_IMAGE_DIM = int(os.getenv("OPENROUTER_MAX_IMAGE_DIM", "512"))
 
 # Per-key rate limits
 RPM_LIMIT = int(os.getenv("GEMINI_RPM_LIMIT", "15"))
@@ -125,11 +132,11 @@ def _load_gemini_keys() -> list[str]:
     keys: list[str] = []
     for i in range(1, 6):
         val = os.getenv(f"GEMINI_API_KEY{i}", "")
-        if _is_real_key(val) and not val.strip().startswith("sk-or-"):
+        if _is_real_key(val) and val.strip().startswith("AIza"):
             keys.append(val.strip())
     if not keys:
         single = os.getenv("GEMINI_API_KEY", "")
-        if _is_real_key(single) and not single.strip().startswith("sk-or-"):
+        if _is_real_key(single) and single.strip().startswith("AIza"):
             keys.append(single.strip())
     return keys
 
@@ -168,6 +175,19 @@ def _get_rotators() -> tuple[_BaseKeyRotator | None, _BaseKeyRotator | None]:
     return _openrouter_rotator, _gemini_rotator
 
 
+def _resize_image_for_openrouter(raw_bytes: bytes, mime: str) -> tuple[bytes, str]:
+    """Downscale large camera frames so free vision models respond fast without 504/429 spikes."""
+    try:
+        img = Image.open(io.BytesIO(raw_bytes)).convert("RGB")
+        if max(img.size) > OPENROUTER_MAX_IMAGE_DIM:
+            img.thumbnail((OPENROUTER_MAX_IMAGE_DIM, OPENROUTER_MAX_IMAGE_DIM), Image.Resampling.LANCZOS)
+        buf = io.BytesIO()
+        img.save(buf, format="JPEG", quality=82, optimize=True)
+        return buf.getvalue(), "image/jpeg"
+    except Exception:
+        return raw_bytes, mime
+
+
 def _contents_to_openrouter_messages(contents) -> list[dict]:
     messages: list[dict] = []
     for item in contents:
@@ -179,7 +199,8 @@ def _contents_to_openrouter_messages(contents) -> list[dict]:
                 mime = getattr(inline, "mime_type", None) or "image/jpeg"
                 raw_bytes = inline.data
                 if isinstance(raw_bytes, (bytes, bytearray)):
-                    b64 = base64.b64encode(raw_bytes).decode("ascii")
+                    resized_bytes, mime = _resize_image_for_openrouter(bytes(raw_bytes), mime)
+                    b64 = base64.b64encode(resized_bytes).decode("ascii")
                 else:
                     b64 = str(raw_bytes)
                 parts_payload.append({
@@ -259,8 +280,10 @@ async def _call_openrouter(rotator: _BaseKeyRotator, contents, config=None) -> _
                 if resp.status_code in (401, 403):
                     rotator.disable_state(state, "openrouter")
                     continue
-                if resp.status_code == 404:
-                    break  # model unavailable — try next fallback model immediately
+                if resp.status_code in (404, 503):
+                    break  # model unavailable or upstream provider outage — switch model immediately
+                if resp.status_code == 429:
+                    await asyncio.sleep(0.6)
 
     raise last_error or RuntimeError("All OpenRouter models and API keys failed")
 

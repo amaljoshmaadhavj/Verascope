@@ -168,9 +168,12 @@ def submit_proof(req: SubmitRequest, request: Request):
         sess["result"] = {"reason": "malformed proof"}
         return {"ok": False, "reason": "malformed proof"}
 
-    # Actual SNARKjs Gross16 Verification
+    # Actual SNARKjs Groth16 Verification
     try:
-        vkey_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "zk_assets", "verification_key.json")
+        app_dir = os.path.dirname(os.path.dirname(__file__))
+        vkey_path = os.path.join(app_dir, "zk_assets", "verification_key.json")
+        repo_root = os.path.dirname(os.path.dirname(app_dir))
+        snarkjs_cli = os.path.join(repo_root, "circuits", "node_modules", "snarkjs", "build", "cli.cjs")
 
         with tempfile.TemporaryDirectory() as tmpdir:
             proof_path = os.path.join(tmpdir, "proof.json")
@@ -181,14 +184,23 @@ def submit_proof(req: SubmitRequest, request: Request):
             with open(public_path, "w") as f:
                 json.dump(req.publicSignals, f)
 
-            # Run actual ZK proof verification via node snarkjs cli!
-            # shell=True needed on Windows so "npx" resolves to npx.cmd
-            verify_cmd = subprocess.run(
-                "npx snarkjs groth16 verify {} {} {}".format(vkey_path, public_path, proof_path),
-                capture_output=True,
-                text=True,
-                shell=True,
-            )
+            if os.path.isfile(snarkjs_cli):
+                verify_cmd = subprocess.run(
+                    ["node", snarkjs_cli, "groth16", "verify", vkey_path, public_path, proof_path],
+                    capture_output=True,
+                    text=True,
+                    stdin=subprocess.DEVNULL,
+                    timeout=15,
+                )
+            else:
+                verify_cmd = subprocess.run(
+                    ["npx", "--no-install", "snarkjs", "groth16", "verify", vkey_path, public_path, proof_path],
+                    capture_output=True,
+                    text=True,
+                    shell=True,
+                    stdin=subprocess.DEVNULL,
+                    timeout=15,
+                )
 
             passed = verify_cmd.returncode == 0 and "OK" in verify_cmd.stdout
             if not passed:

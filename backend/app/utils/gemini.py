@@ -22,7 +22,7 @@ DEFAULT_OPENROUTER_FALLBACKS = (
     "particle-ai/particle-1:free"
 )
 OPENROUTER_MAX_IMAGE_DIM = int(os.getenv("OPENROUTER_MAX_IMAGE_DIM", "512"))
-OPENROUTER_TIMEOUT_SECONDS = float(os.getenv("OPENROUTER_TIMEOUT_SECONDS", "25.0"))
+OPENROUTER_TIMEOUT_SECONDS = float(os.getenv("OPENROUTER_TIMEOUT_SECONDS", "12.0"))
 
 # Per-key rate limits
 RPM_LIMIT = int(os.getenv("GEMINI_RPM_LIMIT", "15"))
@@ -243,7 +243,7 @@ async def _call_openrouter(rotator: _BaseKeyRotator, contents, config=None) -> _
     async with httpx.AsyncClient(timeout=OPENROUTER_TIMEOUT_SECONDS) as client:
         for model in models:
             is_auto_router = model == "openrouter/free"
-            max_attempts = n_keys if is_auto_router else min(n_keys, 2)
+            max_attempts = min(n_keys, 2) if is_auto_router else 1
             for attempt in range(max_attempts):
                 state = await rotator.next_state()
                 if state.disabled:

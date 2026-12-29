@@ -13,7 +13,7 @@ export default function Home() {
       <PriceTicker />
 
       {/* Hero Section */}
-      <section className="relative overflow-hidden bg-secondary">
+      <section className="relative overflow-hidden bg-[#F0F4FF]">
         <div className="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-20 mix-blend-overlay"></div>
         <div className="container mx-auto px-4 md:px-6 py-24 md:py-32 relative z-10 flex flex-col items-center text-center">
           <Badge variant="success" className="mb-8 px-4 py-1.5 text-sm">
@@ -60,7 +60,7 @@ export default function Home() {
             </div>
           </div>
 
-          <div className="mt-16 grid grid-cols-2 md:grid-cols-3 gap-8 md:gap-16 pt-8 border-t border-red-200/50">
+          <div className="mt-16 grid grid-cols-2 md:grid-cols-3 gap-8 md:gap-16 pt-8 border-t border-blue-200/60">
             <div>
               <p className="text-3xl font-bold text-gray-900 mb-1">10M+</p>
               <p className="text-sm font-medium text-gray-600">Registered Users</p>
@@ -69,7 +69,7 @@ export default function Home() {
               <p className="text-3xl font-bold text-gray-900 mb-1">₹10K+ Cr</p>
               <p className="text-sm font-medium text-gray-600">Quarterly Volume</p>
             </div>
-            <div className="col-span-2 md:col-span-1 border-t md:border-t-0 border-red-200/50 pt-8 md:pt-0">
+            <div className="col-span-2 md:col-span-1 border-t md:border-t-0 border-blue-200/60 pt-8 md:pt-0">
               <p className="text-3xl font-bold text-gray-900 mb-1">100+</p>
               <p className="text-sm font-medium text-gray-600">Cryptos Supported</p>
             </div>

@@ -94,10 +94,7 @@ export function Header() {
         
         <div className="flex items-center gap-3">
           <Link href="/onboard">
-            <Button variant="secondary" className="hidden md:flex">Log In</Button>
-          </Link>
-          <Link href="/onboard">
-            <Button variant="primary">Create Account</Button>
+            <Button variant="primary">Get Started</Button>
           </Link>
         </div>
       </div>
